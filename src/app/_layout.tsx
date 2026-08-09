@@ -12,6 +12,7 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="document/[id]" options={{ title: '' }} />
+        <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
       </Stack>
     </ThemeProvider>
   );
