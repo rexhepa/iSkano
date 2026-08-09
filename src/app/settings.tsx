@@ -65,7 +65,7 @@ export default function SettingsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowTitle, { color: c.text }]}>Auto-backup new scans</Text>
             <Text style={[styles.rowSub, { color: c.muted }]}>
-              Each scan is saved as a PDF to your own storage — never to any ScanDoc server.
+              Each scan is saved as a PDF to your own storage — never to any iSkano server.
             </Text>
           </View>
           <Switch value={enabled} onValueChange={onToggle} trackColor={{ true: '#1D9E75' }} />
@@ -93,7 +93,7 @@ export default function SettingsScreen() {
       )}
 
       <Text style={[styles.note, { color: c.muted }]}>
-        On iPhone, backups go to iCloud Drive under ScanDoc, sorted by category. On Android you
+        On iPhone, backups go to iCloud Drive under iSkano, sorted by category. On Android you
         choose any folder — including a Google Drive folder — and PDFs are saved there.
       </Text>
     </View>

@@ -17,7 +17,7 @@ export function isBackupEnabled(): boolean {
 }
 
 export function backupDestinationLabel(): string {
-  if (Platform.OS === 'ios') return 'iCloud Drive → ScanDoc';
+  if (Platform.OS === 'ios') return 'iCloud Drive → iSkano';
   const dir = getSetting(KEY_ANDROID_DIR);
   if (!dir) return 'No folder chosen';
   const decoded = decodeURIComponent(dir);

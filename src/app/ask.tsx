@@ -43,7 +43,7 @@ export default function AskScreen() {
   const systemPrompt = useMemo(() => {
     const id = Number(docId);
     const doc = getDocument(id);
-    if (!doc) return 'You are ScanDoc AI, a helpful assistant.';
+    if (!doc) return 'You are iSkano AI, a helpful assistant.';
     const text = getPages(id)
       .map((p) => p.text)
       .join('\n');
@@ -101,7 +101,7 @@ export default function AskScreen() {
         <View style={styles.setup}>
           <Text style={[styles.setupTitle, { color: c.text }]}>One-time AI setup</Text>
           <Text style={[styles.setupBody, { color: c.muted }]}>
-            ScanDoc uses a free, open-source AI ({MODEL_INFO.name}) that runs entirely on your
+            iSkano uses a free, open-source AI ({MODEL_INFO.name}) that runs entirely on your
             phone. Download it once ({MODEL_INFO.sizeLabel}, Wi-Fi recommended) and your questions
             never leave your device. No account, no subscription.
           </Text>

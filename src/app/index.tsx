@@ -53,7 +53,7 @@ export default function Library() {
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={['top']}>
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[styles.title, { color: c.text }]}>ScanDoc</Text>
+          <Text style={[styles.title, { color: c.text }]}>iSkano</Text>
           <Pressable onPress={() => router.push('/settings')} hitSlop={8}>
             <Text style={{ fontSize: 24 }}>⚙️</Text>
           </Pressable>

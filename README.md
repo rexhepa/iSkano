@@ -1,8 +1,8 @@
-# ScanDoc
+# iSkano
 
 **Every feature. No ads. No watermark. No subscription. Nothing leaves your phone.**
 
-ScanDoc is a free, open-source document scanner for iOS and Android. Scan any paper with your phone camera, get flatbed-quality pages, and find any document again in seconds — everything is processed on-device. There is no server, no account, and no tracking, and because the code is public, you can verify that yourself.
+iSkano is a free, open-source document scanner for iOS and Android. Scan any paper with your phone camera, get flatbed-quality pages, and find any document again in seconds — everything is processed on-device. There is no server, no account, and no tracking, and because the code is public, you can verify that yourself.
 
 ## Features
 
@@ -13,7 +13,7 @@ ScanDoc is a free, open-source document scanner for iOS and Android. Scan any pa
 - **PDF export** — share any document as a PDF via the system share sheet.
 - **Translation** — translate any scan into English, German, Albanian, French, or Italian with ML Kit's on-device translator. Each language pack downloads once (~30 MB), then works fully offline.
 - **Ask AI** — chat with your documents ("summarize this", "when is the deadline?"), fully on-device. On iPhones with Apple Intelligence (iOS 26+), answers come from Apple's built-in Foundation Models — instant, no download. On other devices, a free open-source model (Qwen 2.5 1.5B, Apache-2.0) runs via llama.cpp after a one-time ~1 GB download. Either way: no API keys, no subscription, nothing leaves the phone.
-- **Auto-backup to your own cloud** (opt-in, off by default) — every scan is saved as a PDF to your iCloud Drive (iOS) or any folder you choose on Android (including a Google Drive folder), organized by category and named by content. Straight from your phone to your storage — no ScanDoc server in between.
+- **Auto-backup to your own cloud** (opt-in, off by default) — every scan is saved as a PDF to your iCloud Drive (iOS) or any folder you choose on Android (including a Google Drive folder), organized by category and named by content. Straight from your phone to your storage — no iSkano server in between.
 - **Free forever** — no ads, no watermark, no scan limits, no account.
 
 ## Tech stack

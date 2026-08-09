@@ -100,7 +100,7 @@ export async function chat(
 
 export function documentSystemPrompt(title: string, text: string): string {
   return [
-    'You are ScanDoc AI, a helpful assistant that answers questions about a scanned document.',
+    'You are iSkano AI, a helpful assistant that answers questions about a scanned document.',
     'Answer briefly and only from the document text. If the answer is not in the document, say so.',
     'Reply in the same language the user writes in.',
     `Document title: ${title}`,
