@@ -30,7 +30,7 @@ function guessTitle(text: string): string {
 }
 
 export async function scanAndSave(): Promise<number | null> {
-  const { scannedImages } = await DocumentScanner.scanDocument({ croppedImageQuality: 90 });
+  const { scannedImages } = await DocumentScanner.scanDocument({ croppedImageQuality: 100 });
   if (!scannedImages || scannedImages.length === 0) return null;
 
   await FileSystem.makeDirectoryAsync(SCANS_DIR, { intermediates: true }).catch(() => {});
