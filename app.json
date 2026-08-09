@@ -39,13 +39,6 @@
         }
       ],
       "react-native-document-scanner-plugin",
-      [
-        "@oleg_svetlichnyi/expo-icloud-storage",
-        {
-          "containerIdentifier": "iCloud.$(CFBundleIdentifier)",
-          "containerName": "$(PRODUCT_NAME)"
-        }
-      ],
       "expo-sqlite",
       "expo-sharing"
     ],
