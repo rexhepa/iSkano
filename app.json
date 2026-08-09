@@ -8,9 +8,14 @@
     "scheme": "scandoc",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.raliu.scandoc",
+      "infoPlist": {
+        "NSCameraUsageDescription": "ScanDoc uses the camera to scan paper documents. Scans never leave your phone."
+      }
     },
     "android": {
+      "package": "com.raliu.scandoc",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -32,7 +37,10 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "react-native-document-scanner-plugin",
+      "expo-sqlite",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

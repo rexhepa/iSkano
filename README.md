@@ -1,56 +1,39 @@
-# Welcome to your Expo app 👋
+# ScanDoc
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Every feature. No ads. No watermark. No subscription. Nothing leaves your phone.**
 
-## Get started
+ScanDoc is a free, open-source document scanner for iOS and Android. Scan any paper with your phone camera, get flatbed-quality pages, and find any document again in seconds — everything is processed on-device. There is no server, no account, and no tracking, and because the code is public, you can verify that yourself.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- **Automatic capture** — point the camera at a page; edges are detected and the page is captured, cropped, and de-skewed automatically (Apple VisionKit on iOS, Google ML Kit Document Scanner on Android). Multi-page batch scanning built in.
+- **On-device OCR** — every page is text-recognized locally (ML Kit Text Recognition) the moment it's scanned.
+- **Full-text search** — type any word and instantly find every document that contains it, powered by SQLite FTS5. Fully offline.
+- **Auto-naming and categories** — scans name themselves from their content and sort into Invoices, Receipts, Contracts, IDs.
+- **PDF export** — share any document as a PDF via the system share sheet.
+- **Free forever** — no ads, no watermark, no scan limits, no account.
 
-2. Start the app
+## Tech stack
 
-   ```bash
-   npx expo start
-   ```
+- [Expo](https://expo.dev) / React Native (TypeScript, expo-router)
+- [react-native-document-scanner-plugin](https://github.com/websitebeaver/react-native-document-scanner-plugin) — VisionKit + ML Kit document capture
+- [@react-native-ml-kit/text-recognition](https://github.com/a7medev/react-native-ml-kit) — on-device OCR
+- [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) with FTS5 — local search index
+- expo-print + expo-sharing — PDF generation and sharing
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Development
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:ios      # or: npx expo run:android
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The native scanner modules require a development build — the app does not run in Expo Go.
 
-### Other setup steps
+## Privacy
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+All scanning, OCR, and search happen on your device. The app makes no network requests. Your documents are stored in the app's private storage and are only ever shared when you explicitly use the share button.
 
-## Learn more
+## License
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+[GPL-3.0](LICENSE). You are free to use, study, modify, and redistribute this app — any redistributed version must remain open source under the same license.

@@ -1,0 +1,55 @@
+import TextRecognition from '@react-native-ml-kit/text-recognition';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Haptics from 'expo-haptics';
+import DocumentScanner from 'react-native-document-scanner-plugin';
+
+import { insertDocument } from '@/services/db';
+
+const SCANS_DIR = `${FileSystem.documentDirectory}scans/`;
+
+const CATEGORY_RULES: [RegExp, string][] = [
+  [/\b(invoice|rechnung|fatur[ëe]|faktur)/i, 'Invoices'],
+  [/\b(receipt|kassenbon|quittung|kupon|bon)\b/i, 'Receipts'],
+  [/\b(contract|vertrag|kontrat[ëe]|agreement)/i, 'Contracts'],
+  [/\b(passport|personalausweis|ausweis|identity|letërnjoftim)/i, 'IDs'],
+];
+
+function guessCategory(text: string): string {
+  for (const [re, cat] of CATEGORY_RULES) if (re.test(text)) return cat;
+  return 'Documents';
+}
+
+function guessTitle(text: string): string {
+  const line = text
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l.length >= 4 && /[A-Za-zÀ-ž]/.test(l));
+  const date = new Date().toISOString().slice(0, 10);
+  return line ? `${line.slice(0, 60)} — ${date}` : `Scan ${date}`;
+}
+
+export async function scanAndSave(): Promise<number | null> {
+  const { scannedImages } = await DocumentScanner.scanDocument({ croppedImageQuality: 90 });
+  if (!scannedImages || scannedImages.length === 0) return null;
+
+  await FileSystem.makeDirectoryAsync(SCANS_DIR, { intermediates: true }).catch(() => {});
+
+  const stamp = Date.now();
+  const pages: { uri: string; text: string }[] = [];
+  for (let i = 0; i < scannedImages.length; i++) {
+    const src = scannedImages[i].startsWith('file://') ? scannedImages[i] : `file://${scannedImages[i]}`;
+    const dest = `${SCANS_DIR}${stamp}-${i}.jpg`;
+    await FileSystem.copyAsync({ from: src, to: dest });
+    let text = '';
+    try {
+      const result = await TextRecognition.recognize(dest);
+      text = result.text ?? '';
+    } catch {}
+    pages.push({ uri: dest, text });
+  }
+
+  const allText = pages.map((p) => p.text).join('\n');
+  const docId = insertDocument(guessTitle(allText), guessCategory(allText), pages);
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  return docId;
+}
