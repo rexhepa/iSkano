@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -11,6 +12,7 @@ import {
   useColorScheme,
 } from 'react-native';
 
+import { mono, themes } from '@/constants/theme';
 import {
   backupAllPending,
   backupDestinationLabel,
@@ -22,7 +24,7 @@ import { listPendingBackup } from '@/services/db';
 
 export default function SettingsScreen() {
   const dark = useColorScheme() === 'dark';
-  const c = dark ? palette.dark : palette.light;
+  const c = dark ? themes.dark : themes.light;
   const [enabled, setEnabled] = useState(isBackupEnabled());
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -56,68 +58,116 @@ export default function SettingsScreen() {
     }
   }, []);
 
+  const Section = ({ label }: { label: string }) => (
+    <Text style={[styles.section, { color: c.secondary }]}>{label}</Text>
+  );
+
   return (
-    <View style={[styles.root, { backgroundColor: c.bg }]}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Settings' }} />
 
-      <View style={[styles.card, { backgroundColor: c.card }]}>
+      <Section label="PRIVACY" />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.rowTitle, { color: c.text }]}>Auto-backup new scans</Text>
-            <Text style={[styles.rowSub, { color: c.muted }]}>
-              Each scan is saved as a PDF to your own storage — never to any iSkano server.
+            <Text style={[styles.rowTitle, { color: c.ink }]}>Cloud backup</Text>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>
+              Off by default. Documents stay on this phone. If you turn it on, PDFs are saved to
+              your own iCloud Drive or chosen folder — never to any iSkano server.
             </Text>
           </View>
-          <Switch value={enabled} onValueChange={onToggle} trackColor={{ true: '#1D9E75' }} />
+          <Switch
+            value={enabled}
+            onValueChange={onToggle}
+            trackColor={{ true: c.accent, false: c.toggleOff }}
+          />
         </View>
         {enabled && (
-          <Text style={[styles.dest, { color: c.muted }]}>
-            Destination: {backupDestinationLabel()}
-          </Text>
+          <View style={[styles.subRow, { borderTopColor: c.hairline }]}>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>
+              Destination: {backupDestinationLabel()}
+            </Text>
+          </View>
+        )}
+        {enabled && pending > 0 && (
+          <Pressable
+            style={[styles.subRow, { borderTopColor: c.hairline }]}
+            onPress={onBackupAll}
+            disabled={busy}>
+            {busy ? (
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <ActivityIndicator color={c.accent} />
+                {progress && (
+                  <Text style={[styles.rowSub, { color: c.secondary, fontFamily: mono }]}>
+                    {progress}
+                  </Text>
+                )}
+              </View>
+            ) : (
+              <Text style={[styles.rowTitle, { color: c.accentText }]}>
+                Back up {pending} existing document{pending === 1 ? '' : 's'} now
+              </Text>
+            )}
+          </Pressable>
         )}
       </View>
 
-      {enabled && pending > 0 && (
-        <Pressable style={styles.backupBtn} onPress={onBackupAll} disabled={busy}>
-          {busy ? (
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <ActivityIndicator color="#fff" />
-              {progress && <Text style={styles.btnText}>{progress}</Text>}
-            </View>
-          ) : (
-            <Text style={styles.btnText}>
-              Back up {pending} existing document{pending === 1 ? '' : 's'} now
-            </Text>
-          )}
-        </Pressable>
-      )}
+      <Section label="SCANNING" />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
+        <View style={styles.row}>
+          <Text style={[styles.rowTitle, { color: c.ink }]}>Scan quality</Text>
+          <Text style={[styles.rowSub, { color: c.secondary }]}>Maximum</Text>
+        </View>
+      </View>
 
-      <Text style={[styles.note, { color: c.muted }]}>
-        On iPhone, backups go to iCloud Drive under iSkano, sorted by category. On Android you
-        choose any folder — including a Google Drive folder — and PDFs are saved there.
+      <Section label="ABOUT" />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
+        <View style={styles.row}>
+          <Text style={[styles.rowTitle, { color: c.ink }]}>Source code</Text>
+          <Text style={[styles.rowSub, { color: c.secondary }]}>GPL-3.0 · open source</Text>
+        </View>
+        <View style={[styles.subRow, { borderTopColor: c.hairline, flexDirection: 'row', justifyContent: 'space-between' }]}>
+          <Text style={[styles.rowTitle, { color: c.ink }]}>Version</Text>
+          <Text style={[styles.rowSub, { color: c.secondary, fontFamily: mono }]}>1.0.0</Text>
+        </View>
+      </View>
+
+      <Text style={[styles.footer, { color: c.secondary }]}>
+        Every feature. No ads. No subscription. Nothing leaves your phone.
       </Text>
-    </View>
+    </ScrollView>
   );
 }
 
-const palette = {
-  light: { bg: '#F7F6F2', card: '#FFFFFF', text: '#1C1C1A', muted: '#75746E' },
-  dark: { bg: '#161614', card: '#232320', text: '#F3F2ED', muted: '#9C9B93' },
-};
-
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 16, gap: 16 },
-  card: { borderRadius: 14, padding: 16, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  rowSub: { fontSize: 13, marginTop: 2, lineHeight: 18 },
-  dest: { fontSize: 13 },
-  backupBtn: {
-    backgroundColor: '#1D9E75',
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
+  content: { padding: 20, gap: 6, paddingBottom: 60 },
+  section: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.9,
+    marginTop: 14,
+    marginBottom: 4,
+    marginLeft: 4,
   },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  note: { fontSize: 13, lineHeight: 19 },
+  card: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    minHeight: 50,
+  },
+  subRow: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
+  },
+  rowTitle: { fontSize: 15, fontWeight: '600' },
+  rowSub: { fontSize: 13, marginTop: 2, lineHeight: 19 },
+  footer: { textAlign: 'center', fontSize: 12, marginTop: 24, lineHeight: 18 },
 });

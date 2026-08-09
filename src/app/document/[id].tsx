@@ -1,25 +1,24 @@
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Image,
   Pressable,
+  ScrollView,
+  Share,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useColorScheme,
-  useWindowDimensions,
 } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
-import { ScrollView, Share } from 'react-native';
-
-import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
-import { useEffect } from 'react';
-
+import { Beam } from '@/components/Beam';
+import { mono, themes } from '@/constants/theme';
 import { deleteDocument, getDocument, getPages, renameDocument } from '@/services/db';
 import { sharePdf } from '@/services/pdf';
 import {
@@ -35,13 +34,17 @@ export default function DocumentScreen() {
   const docId = Number(id);
   const router = useRouter();
   const dark = useColorScheme() === 'dark';
-  const { width } = useWindowDimensions();
+  const c = dark ? themes.dark : themes.light;
   const [version, setVersion] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [translation, setTranslation] = useState<{ lang: string; text: string } | null>(null);
   const [summary, setSummary] = useState<SmartSummary | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  const doc = useMemo(() => getDocument(docId), [docId, version]);
+  const pages = useMemo(() => getPages(docId), [docId, version]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,13 +73,12 @@ export default function DocumentScreen() {
     };
   }, [docId]);
 
-  const copyFact = useCallback((value: string) => {
+  const copyFact = useCallback((value: string, idx: number) => {
     Clipboard.setStringAsync(value);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.selectionAsync().catch(() => {});
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 900);
   }, []);
-
-  const doc = useMemo(() => getDocument(docId), [docId, version]);
-  const pages = useMemo(() => getPages(docId), [docId, version]);
 
   const onRename = useCallback(() => {
     if (!doc) return;
@@ -138,178 +140,190 @@ export default function DocumentScreen() {
     ]);
   }, [pages]);
 
-  const c = dark ? palette.dark : palette.light;
   if (!doc) return null;
 
   if (translation) {
     return (
       <View style={[styles.root, { backgroundColor: c.bg }]}>
         <Stack.Screen options={{ title: `Translation — ${translation.lang}` }} />
-        <ScrollView contentContainerStyle={{ paddingVertical: 16, paddingBottom: 120 }}>
-          <Text style={{ color: c.text, fontSize: 16, lineHeight: 24 }}>{translation.text}</Text>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
+          <Text style={{ color: c.ink, fontSize: 16, lineHeight: 24 }}>{translation.text}</Text>
         </ScrollView>
-        <View style={styles.barStack}>
-          <View style={styles.bar}>
-            <Pressable
-              style={[styles.btn, { backgroundColor: '#1D9E75' }]}
-              onPress={() => Share.share({ message: translation.text })}>
-              <Text style={styles.btnText}>Share text</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.btn, { backgroundColor: '#534AB7' }]}
-              onPress={() => setTranslation(null)}>
-              <Text style={styles.btnText}>Back to scan</Text>
-            </Pressable>
-          </View>
+        <View style={styles.overlayBar}>
+          <Pressable
+            style={[styles.tile, { backgroundColor: c.card, borderColor: c.hairline }]}
+            onPress={() => Share.share({ message: translation.text })}>
+            <Text style={[styles.tileLabel, { color: c.accentText }]}>Share text</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.tile, { backgroundColor: c.card, borderColor: c.hairline }]}
+            onPress={() => setTranslation(null)}>
+            <Text style={[styles.tileLabel, { color: c.ink }]}>Back to scan</Text>
+          </Pressable>
         </View>
       </View>
     );
   }
 
+  const tiles = [
+    { label: translating ? '…' : 'Translate', color: c.accentText, onPress: onTranslate },
+    { label: 'Ask AI', color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
+    { label: sharing ? '…' : 'Share PDF', color: c.accentText, onPress: onShare },
+    { label: 'Delete', color: c.delete, onPress: onDelete },
+  ];
+
   return (
-    <View style={[styles.root, { backgroundColor: c.bg }]}>
+    <ScrollView
+      style={[styles.root, { backgroundColor: c.bg }]}
+      contentContainerStyle={{ paddingBottom: 60 }}>
       <Stack.Screen options={{ title: doc.category }} />
-      <Pressable onPress={onRename}>
-        <Text style={[styles.title, { color: c.text }]} numberOfLines={2}>
+
+      <Pressable onPress={onRename} style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+        <Text style={[styles.title, { color: c.ink }]} numberOfLines={2}>
           {doc.title}
         </Text>
-        <Text style={[styles.meta, { color: c.muted }]}>
-          {pages.length} {pages.length === 1 ? 'page' : 'pages'} ·{' '}
-          {new Date(doc.created_at).toLocaleString()} · tap title to rename
+        <Text style={[styles.meta, { color: c.secondary }]}>
+          {pages.length} {pages.length === 1 ? 'page' : 'pages'} · scanned{' '}
+          {new Date(doc.created_at).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+          })}{' '}
+          · tap title to rename
         </Text>
       </Pressable>
 
       <FlatList
+        horizontal
         data={pages}
         keyExtractor={(p) => String(p.id)}
-        contentContainerStyle={{ paddingBottom: 120, paddingTop: 12 }}
-        ListHeaderComponent={
-          summary || summarizing ? (
-            <View style={[styles.aiCard, { backgroundColor: c.card }]}>
-              <Text style={styles.aiCardLabel}>AI summary</Text>
-              {summarizing && !summary ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <ActivityIndicator size="small" color="#1D9E75" />
-                  <Text style={{ color: c.muted, fontSize: 14 }}>Reading your document…</Text>
-                </View>
-              ) : summary ? (
-                <>
-                  <Text style={{ color: c.text, fontSize: 15, lineHeight: 21 }}>
-                    {summary.summary}
-                  </Text>
-                  {summary.facts.length > 0 && (
-                    <View style={styles.factWrap}>
-                      {summary.facts.map((f, i) => (
-                        <Pressable
-                          key={i}
-                          style={[styles.factChip, { borderColor: '#1D9E75' }]}
-                          onPress={() => copyFact(f.value)}>
-                          <Text style={{ color: c.muted, fontSize: 11 }}>{f.label}</Text>
-                          <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>
-                            {f.value}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  )}
-                  <Text style={{ color: c.muted, fontSize: 11 }}>Tap a value to copy it</Text>
-                </>
-              ) : null}
-            </View>
-          ) : null
-        }
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingVertical: 16 }}
         renderItem={({ item }) => (
           <Image
             source={{ uri: item.uri }}
-            style={{
-              width: width - 32,
-              height: (width - 32) * 1.35,
-              alignSelf: 'center',
-              marginBottom: 16,
-              borderRadius: 8,
-              backgroundColor: '#fff',
-            }}
-            resizeMode="contain"
+            style={[styles.pageThumb, { borderColor: c.hairline }]}
           />
         )}
       />
 
-      <View style={styles.barStack}>
-        <View style={styles.bar}>
+      {(summary || summarizing) && (
+        <View style={[styles.aiCard, { backgroundColor: c.card, borderColor: c.hairline }]}>
+          <View style={styles.aiCardHeader}>
+            <Text style={[styles.aiCardLabel, { color: c.accent }]}>AI SUMMARY</Text>
+            <View style={[styles.onDevicePill, { backgroundColor: c.chipBg }]}>
+              <Text style={{ color: c.chipText, fontSize: 10, fontWeight: '600' }}>on-device</Text>
+            </View>
+          </View>
+
+          {summarizing && !summary ? (
+            <View style={{ gap: 8 }}>
+              <View style={[styles.skeleton, { backgroundColor: c.hairline }]} />
+              <View style={[styles.skeleton, { backgroundColor: c.hairline, width: '70%' }]} />
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <Beam height={72} radius={16} />
+              </View>
+            </View>
+          ) : summary ? (
+            <>
+              <Text style={{ color: c.ink, fontSize: 15, lineHeight: 22 }}>{summary.summary}</Text>
+              {summary.facts.length > 0 && (
+                <View style={styles.factWrap}>
+                  {summary.facts.map((f, i) => (
+                    <Animated.View key={i} entering={FadeInUp.delay(i * 60).duration(150)}>
+                      <Pressable
+                        style={[
+                          styles.chip,
+                          {
+                            backgroundColor: copiedIdx === i ? c.accent : c.chipBg,
+                          },
+                        ]}
+                        onPress={() => copyFact(f.value, i)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Copy ${f.label}`}>
+                        <Text
+                          style={{
+                            color: copiedIdx === i ? '#fff' : c.chipText,
+                            fontSize: 12.5,
+                            fontFamily: mono,
+                          }}>
+                          {copiedIdx === i ? '✓ copied' : `${f.label}  ${f.value}`}
+                        </Text>
+                      </Pressable>
+                    </Animated.View>
+                  ))}
+                </View>
+              )}
+              <Text style={{ color: c.secondary, fontSize: 11 }}>Tap a value to copy it</Text>
+            </>
+          ) : null}
+        </View>
+      )}
+
+      <View style={styles.tileGrid}>
+        {tiles.map((t) => (
           <Pressable
-            style={[styles.btn, { backgroundColor: '#534AB7' }]}
-            onPress={onTranslate}
-            disabled={translating}>
-            {translating ? (
-              <ActivityIndicator color="#fff" />
+            key={t.label}
+            style={[styles.tile, { backgroundColor: c.card, borderColor: c.hairline }]}
+            onPress={t.onPress}
+            accessibilityRole="button">
+            {t.label === '…' ? (
+              <ActivityIndicator color={c.accent} />
             ) : (
-              <Text style={styles.btnText}>Translate</Text>
+              <Text style={[styles.tileLabel, { color: t.color }]}>{t.label}</Text>
             )}
           </Pressable>
-          <Pressable
-            style={[styles.btn, { backgroundColor: '#185FA5' }]}
-            onPress={() => router.push(`/ask?docId=${docId}`)}>
-            <Text style={styles.btnText}>Ask AI</Text>
-          </Pressable>
-        </View>
-        <View style={styles.bar}>
-          <Pressable style={[styles.btn, { backgroundColor: '#1D9E75' }]} onPress={onShare} disabled={sharing}>
-            {sharing ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Share PDF</Text>}
-          </Pressable>
-          <Pressable style={[styles.btn, { backgroundColor: '#A32D2D' }]} onPress={onDelete}>
-            <Text style={styles.btnText}>Delete</Text>
-          </Pressable>
-        </View>
+        ))}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
-const palette = {
-  light: { bg: '#F7F6F2', card: '#FFFFFF', text: '#1C1C1A', muted: '#75746E' },
-  dark: { bg: '#161614', card: '#232320', text: '#F3F2ED', muted: '#9C9B93' },
-};
-
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 16 },
-  title: { fontSize: 20, fontWeight: '700', marginTop: 12 },
-  meta: { fontSize: 12, marginTop: 4 },
+  root: { flex: 1 },
+  title: { fontSize: 20, fontWeight: '700' },
+  meta: { fontSize: 13, marginTop: 4 },
+  pageThumb: {
+    width: 150,
+    height: 198,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: '#fff',
+  },
   aiCard: {
+    marginHorizontal: 20,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 10,
+    overflow: 'hidden',
+  },
+  aiCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  aiCardLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.9 },
+  onDevicePill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  skeleton: { height: 14, borderRadius: 7, width: '95%' },
+  factWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
+  tileGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginHorizontal: 20,
+    marginTop: 16,
+  },
+  tile: {
+    flex: 1,
+    height: 66,
     borderRadius: 14,
-    padding: 14,
-    marginBottom: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileLabel: { fontSize: 12.5, fontWeight: '600' },
+  overlayBar: {
+    position: 'absolute',
+    bottom: 30,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
     gap: 8,
   },
-  aiCardLabel: {
-    color: '#1D9E75',
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  factWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-  factChip: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  barStack: {
-    position: 'absolute',
-    bottom: 32,
-    left: 16,
-    right: 16,
-    gap: 10,
-  },
-  bar: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  btn: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

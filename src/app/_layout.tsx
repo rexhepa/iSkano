@@ -10,7 +10,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Library' }} />
         <Stack.Screen name="document/[id]" options={{ title: '' }} />
         <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
