@@ -24,6 +24,7 @@ import {
   isModelDownloaded,
 } from '@/services/ai';
 import { getDocument, getPages } from '@/services/db';
+import { matchAnswerLanguage } from '@/services/translate';
 
 type Bubble = { role: 'user' | 'assistant'; content: string };
 
@@ -82,7 +83,8 @@ export default function AskScreen() {
         setBubbles([...history, { role: 'assistant', content: partial }]);
         listRef.current?.scrollToEnd({ animated: false });
       });
-      setBubbles([...history, { role: 'assistant', content: answer }]);
+      const localized = await matchAnswerLanguage(question, answer);
+      setBubbles([...history, { role: 'assistant', content: localized }]);
     } catch (e) {
       setBubbles([...history, { role: 'assistant', content: `Something went wrong: ${e}` }]);
     } finally {

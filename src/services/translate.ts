@@ -24,6 +24,18 @@ function chunk(text: string, size: number): string[] {
   return parts;
 }
 
+export async function matchAnswerLanguage(question: string, answer: string): Promise<string> {
+  try {
+    const qLang = (await IdentifyLanguages.identify(question)).split('-')[0];
+    if (!qLang || qLang === 'und' || qLang === 'en') return answer;
+    const aLang = (await IdentifyLanguages.identify(answer)).split('-')[0];
+    if (aLang === qLang) return answer;
+    return await translateDocumentText(answer, qLang);
+  } catch {
+    return answer;
+  }
+}
+
 export async function translateDocumentText(text: string, target: string): Promise<string> {
   let source = 'en';
   try {

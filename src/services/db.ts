@@ -29,6 +29,11 @@ export function initDb() {
       text TEXT NOT NULL DEFAULT ''
     );
     CREATE VIRTUAL TABLE IF NOT EXISTS pages_fts USING fts5(text, content='pages', content_rowid='id');
+  `);
+  try {
+    db.execSync(`ALTER TABLE documents ADD COLUMN ai_summary TEXT`);
+  } catch {}
+  db.execSync(`
     CREATE TRIGGER IF NOT EXISTS pages_ai AFTER INSERT ON pages BEGIN
       INSERT INTO pages_fts(rowid, text) VALUES (new.id, new.text);
     END;
@@ -86,6 +91,18 @@ export function insertDocument(title: string, category: string, pages: { uri: st
 
 export function renameDocument(id: number, title: string) {
   db.runSync(`UPDATE documents SET title = ? WHERE id = ?`, [title, id]);
+}
+
+export function getAiSummary(id: number): string | null {
+  const row = db.getFirstSync<{ ai_summary: string | null }>(
+    `SELECT ai_summary FROM documents WHERE id = ?`,
+    [id]
+  );
+  return row?.ai_summary ?? null;
+}
+
+export function setAiSummary(id: number, summary: string) {
+  db.runSync(`UPDATE documents SET ai_summary = ? WHERE id = ?`, [summary, id]);
 }
 
 export function deleteDocument(id: number) {
