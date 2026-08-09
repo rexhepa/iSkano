@@ -7,6 +7,7 @@ export interface Doc {
   created_at: string;
   page_count: number;
   cover_uri: string;
+  backed_up: number;
   snip?: string;
 }
 
@@ -33,6 +34,10 @@ export function initDb() {
   try {
     db.execSync(`ALTER TABLE documents ADD COLUMN ai_summary TEXT`);
   } catch {}
+  try {
+    db.execSync(`ALTER TABLE documents ADD COLUMN backed_up INTEGER NOT NULL DEFAULT 0`);
+  } catch {}
+  db.execSync(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   db.execSync(`
     CREATE TRIGGER IF NOT EXISTS pages_ai AFTER INSERT ON pages BEGIN
       INSERT INTO pages_fts(rowid, text) VALUES (new.id, new.text);
@@ -43,7 +48,7 @@ export function initDb() {
   `);
 }
 
-const DOC_COLS = `d.id, d.title, d.category, d.created_at,
+const DOC_COLS = `d.id, d.title, d.category, d.created_at, d.backed_up,
   (SELECT COUNT(*) FROM pages p2 WHERE p2.doc_id = d.id) AS page_count,
   (SELECT p3.uri FROM pages p3 WHERE p3.doc_id = d.id ORDER BY p3.idx LIMIT 1) AS cover_uri`;
 
@@ -103,6 +108,28 @@ export function getAiSummary(id: number): string | null {
 
 export function setAiSummary(id: number, summary: string) {
   db.runSync(`UPDATE documents SET ai_summary = ? WHERE id = ?`, [summary, id]);
+}
+
+export function setBackedUp(id: number, value: boolean) {
+  db.runSync(`UPDATE documents SET backed_up = ? WHERE id = ?`, [value ? 1 : 0, id]);
+}
+
+export function listPendingBackup(): number[] {
+  return db
+    .getAllSync<{ id: number }>(`SELECT id FROM documents WHERE backed_up = 0`)
+    .map((r) => r.id);
+}
+
+export function getSetting(key: string): string | null {
+  const row = db.getFirstSync<{ value: string }>(`SELECT value FROM settings WHERE key = ?`, [key]);
+  return row?.value ?? null;
+}
+
+export function setSetting(key: string, value: string) {
+  db.runSync(
+    `INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [key, value]
+  );
 }
 
 export function deleteDocument(id: number) {

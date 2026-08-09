@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import DocumentScanner from 'react-native-document-scanner-plugin';
 
+import { tryBackupInBackground } from '@/services/backup';
 import { insertDocument } from '@/services/db';
 
 const SCANS_DIR = `${FileSystem.documentDirectory}scans/`;
@@ -51,5 +52,6 @@ export async function scanAndSave(): Promise<number | null> {
   const allText = pages.map((p) => p.text).join('\n');
   const docId = insertDocument(guessTitle(allText), guessCategory(allText), pages);
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  tryBackupInBackground(docId);
   return docId;
 }

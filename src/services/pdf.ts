@@ -4,10 +4,10 @@ import * as Sharing from 'expo-sharing';
 
 import { getDocument, getPages } from '@/services/db';
 
-export async function sharePdf(docId: number): Promise<void> {
+export async function buildPdf(docId: number): Promise<{ uri: string; name: string } | null> {
   const doc = getDocument(docId);
   const pages = getPages(docId);
-  if (!doc || pages.length === 0) return;
+  if (!doc || pages.length === 0) return null;
 
   const imgs: string[] = [];
   for (const p of pages) {
@@ -28,5 +28,11 @@ export async function sharePdf(docId: number): Promise<void> {
   const named = `${FileSystem.cacheDirectory}${safe}.pdf`;
   await FileSystem.deleteAsync(named, { idempotent: true });
   await FileSystem.copyAsync({ from: uri, to: named });
-  await Sharing.shareAsync(named, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+  return { uri: named, name: `${safe}.pdf` };
+}
+
+export async function sharePdf(docId: number): Promise<void> {
+  const built = await buildPdf(docId);
+  if (!built) return;
+  await Sharing.shareAsync(built.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
 }

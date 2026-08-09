@@ -52,7 +52,12 @@ export default function Library() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={['top']}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: c.text }]}>ScanDoc</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[styles.title, { color: c.text }]}>ScanDoc</Text>
+          <Pressable onPress={() => router.push('/settings')} hitSlop={8}>
+            <Text style={{ fontSize: 24 }}>⚙️</Text>
+          </Pressable>
+        </View>
         {pages > 0 && (
           <Text style={[styles.stats, { color: c.muted }]}>
             {pages} pages digitized · a {stackCm} cm paper stack saved
@@ -103,6 +108,7 @@ export default function Library() {
                 {item.title}
               </Text>
               <Text style={[styles.rowMeta, { color: c.muted }]} numberOfLines={1}>
+                {item.backed_up ? '☁️ ' : ''}
                 {item.category} · {item.page_count} {item.page_count === 1 ? 'page' : 'pages'} ·{' '}
                 {new Date(item.created_at).toLocaleDateString()}
               </Text>
