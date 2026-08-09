@@ -17,6 +17,7 @@ import {
 import {
   ChatMessage,
   MODEL_INFO,
+  appleAIAvailable,
   chat,
   documentSystemPrompt,
   downloadModel,
@@ -49,7 +50,11 @@ export default function AskScreen() {
   }, [docId]);
 
   useEffect(() => {
-    isModelDownloaded().then(setModelReady);
+    if (appleAIAvailable()) {
+      setModelReady(true);
+    } else {
+      isModelDownloaded().then(setModelReady);
+    }
   }, []);
 
   const onDownload = useCallback(async () => {
@@ -133,7 +138,8 @@ export default function AskScreen() {
         ListEmptyComponent={
           <Text style={[styles.setupBody, { color: c.muted, textAlign: 'center', marginTop: 40 }]}>
             Ask anything about this document — a summary, a date, an amount, what you need to do
-            next. Answers are generated on your phone.
+            next. Answers are generated on your phone
+            {appleAIAvailable() ? ' by Apple Intelligence' : ''}.
           </Text>
         }
         renderItem={({ item }) => (

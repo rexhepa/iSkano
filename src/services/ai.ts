@@ -1,5 +1,17 @@
+import { apple } from '@react-native-ai/apple';
+import { streamText } from 'ai';
 import * as FileSystem from 'expo-file-system/legacy';
 import { initLlama, LlamaContext } from 'llama.rn';
+import { Platform } from 'react-native';
+
+export function appleAIAvailable(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    return apple.isAvailable();
+  } catch {
+    return false;
+  }
+}
 
 export const MODEL_INFO = {
   name: 'Qwen 2.5 1.5B Instruct',
@@ -59,6 +71,16 @@ export async function chat(
   messages: ChatMessage[],
   onToken: (partial: string) => void
 ): Promise<string> {
+  if (appleAIAvailable()) {
+    const result = streamText({ model: apple(), messages });
+    let acc = '';
+    for await (const chunk of result.textStream) {
+      acc += chunk;
+      onToken(acc);
+    }
+    return acc.trim();
+  }
+
   const ctx = await getContext();
   let acc = '';
   const result = await ctx.completion(

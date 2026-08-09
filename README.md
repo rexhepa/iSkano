@@ -12,7 +12,7 @@ ScanDoc is a free, open-source document scanner for iOS and Android. Scan any pa
 - **Auto-naming and categories** — scans name themselves from their content and sort into Invoices, Receipts, Contracts, IDs.
 - **PDF export** — share any document as a PDF via the system share sheet.
 - **Translation** — translate any scan into English, German, Albanian, French, or Italian with ML Kit's on-device translator. Each language pack downloads once (~30 MB), then works fully offline.
-- **Ask AI** — chat with your documents ("summarize this", "when is the deadline?") using a free, open-source AI model (Qwen 2.5 1.5B, Apache-2.0) running entirely on your phone via llama.cpp. One-time ~1 GB download, then fully offline. No API keys, no subscription.
+- **Ask AI** — chat with your documents ("summarize this", "when is the deadline?"), fully on-device. On iPhones with Apple Intelligence (iOS 26+), answers come from Apple's built-in Foundation Models — instant, no download. On other devices, a free open-source model (Qwen 2.5 1.5B, Apache-2.0) runs via llama.cpp after a one-time ~1 GB download. Either way: no API keys, no subscription, nothing leaves the phone.
 - **Free forever** — no ads, no watermark, no scan limits, no account.
 
 ## Tech stack
@@ -23,7 +23,8 @@ ScanDoc is a free, open-source document scanner for iOS and Android. Scan any pa
 - [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) with FTS5 — local search index
 - expo-print + expo-sharing — PDF generation and sharing
 - [@react-native-ml-kit/translate-text](https://github.com/a7medev/react-native-ml-kit) — on-device translation
-- [llama.rn](https://github.com/mybigday/llama.rn) (llama.cpp) + [Qwen 2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) — on-device AI chat
+- [@react-native-ai/apple](https://github.com/callstackincubator/ai) — Apple Intelligence Foundation Models (iOS 26+ devices)
+- [llama.rn](https://github.com/mybigday/llama.rn) (llama.cpp) + [Qwen 2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) — on-device AI fallback for other devices
 
 ## Development
 
