@@ -15,12 +15,39 @@ import {
   View,
   useColorScheme,
 } from 'react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, {
+  FadeInUp,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+const fanIn = (i: number) => {
+  const rot = [-7, -3, 4][i % 3];
+  const delay = i * 80;
+  return () => {
+    'worklet';
+    return {
+      initialValues: {
+        opacity: 0,
+        transform: [{ rotate: `${rot}deg` }, { scale: 0.85 }, { translateY: 24 }],
+      },
+      animations: {
+        opacity: withDelay(delay, withTiming(1, { duration: 180 })),
+        transform: [
+          { rotate: withDelay(delay, withSpring('0deg', { damping: 18, stiffness: 160 })) },
+          { scale: withDelay(delay, withSpring(1, { damping: 18, stiffness: 160 })) },
+          { translateY: withDelay(delay, withSpring(0, { damping: 12, stiffness: 300 })) },
+        ],
+      },
+    };
+  };
+};
 
 import { Beam } from '@/components/Beam';
 import { mono, themes } from '@/constants/theme';
-import { deleteDocument, getDocument, getPages, renameDocument } from '@/services/db';
-import { sharePdf } from '@/services/pdf';
+import { deleteDocument, getDocument, getPages, getSetting, renameDocument } from '@/services/db';
+import { shareIdCardPdf, sharePdf } from '@/services/pdf';
 import {
   SmartSummary,
   aiEngineReady,
@@ -165,10 +192,37 @@ export default function DocumentScreen() {
     );
   }
 
+  const onSign = async () => {
+    const sigPath = getSetting('signature_path');
+    if (!sigPath) {
+      Alert.alert(
+        'Draw your signature first',
+        'You only do this once — then any document can be signed and shared in one tap.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Draw signature', onPress: () => router.push('/sign') },
+        ]
+      );
+      return;
+    }
+    setSharing(true);
+    try {
+      await sharePdf(docId, { signaturePath: sigPath });
+    } catch (e) {
+      Alert.alert('Could not sign', String(e));
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const tiles = [
     { label: translating ? '…' : 'Translate', color: c.accentText, onPress: onTranslate },
     { label: 'Ask AI', color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
     { label: sharing ? '…' : 'Share PDF', color: c.accentText, onPress: onShare },
+    { label: 'Sign & send', color: c.accentText, onPress: onSign },
+    ...(pages.length === 2
+      ? [{ label: 'ID card PDF', color: c.accentText, onPress: () => shareIdCardPdf(docId) }]
+      : []),
     { label: 'Delete', color: c.delete, onPress: onDelete },
   ];
 
@@ -198,11 +252,13 @@ export default function DocumentScreen() {
         keyExtractor={(p) => String(p.id)}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingVertical: 16 }}
-        renderItem={({ item }) => (
-          <Image
-            source={{ uri: item.uri }}
-            style={[styles.pageThumb, { borderColor: c.hairline }]}
-          />
+        renderItem={({ item, index }) => (
+          <Animated.View entering={fanIn(index)}>
+            <Image
+              source={{ uri: item.uri }}
+              style={[styles.pageThumb, { borderColor: c.hairline }]}
+            />
+          </Animated.View>
         )}
       />
 
@@ -305,12 +361,14 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
   tileGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginHorizontal: 20,
     marginTop: 16,
   },
   tile: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '30%',
     height: 66,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,

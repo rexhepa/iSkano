@@ -14,6 +14,7 @@ export default function RootLayout() {
         <Stack.Screen name="document/[id]" options={{ title: '' }} />
         <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="sign" options={{ title: 'Your signature' }} />
       </Stack>
     </ThemeProvider>
   );

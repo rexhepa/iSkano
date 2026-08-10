@@ -29,25 +29,34 @@ function guessTitle(text: string): string {
   return line ? `${line.slice(0, 60)} — ${date}` : `Scan ${date}`;
 }
 
-export async function scanAndSave(): Promise<number | null> {
+export async function scanAndSave(
+  onProgress?: (done: number, total: number) => void
+): Promise<number | null> {
   const { scannedImages } = await DocumentScanner.scanDocument({ croppedImageQuality: 100 });
   if (!scannedImages || scannedImages.length === 0) return null;
 
   await FileSystem.makeDirectoryAsync(SCANS_DIR, { intermediates: true }).catch(() => {});
 
   const stamp = Date.now();
-  const pages: { uri: string; text: string }[] = [];
-  for (let i = 0; i < scannedImages.length; i++) {
-    const src = scannedImages[i].startsWith('file://') ? scannedImages[i] : `file://${scannedImages[i]}`;
-    const dest = `${SCANS_DIR}${stamp}-${i}.jpg`;
-    await FileSystem.copyAsync({ from: src, to: dest });
-    let text = '';
-    try {
-      const result = await TextRecognition.recognize(dest);
-      text = result.text ?? '';
-    } catch {}
-    pages.push({ uri: dest, text });
-  }
+  const total = scannedImages.length;
+  let done = 0;
+  onProgress?.(0, total);
+
+  const pages = await Promise.all(
+    scannedImages.map(async (img, i) => {
+      const src = img.startsWith('file://') ? img : `file://${img}`;
+      const dest = `${SCANS_DIR}${stamp}-${i}.jpg`;
+      await FileSystem.copyAsync({ from: src, to: dest });
+      let text = '';
+      try {
+        const result = await TextRecognition.recognize(dest);
+        text = result.text ?? '';
+      } catch {}
+      done++;
+      onProgress?.(done, total);
+      return { uri: dest, text };
+    })
+  );
 
   const allText = pages.map((p) => p.text).join('\n');
   const docId = insertDocument(guessTitle(allText), guessCategory(allText), pages);

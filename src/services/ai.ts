@@ -13,32 +13,64 @@ export function appleAIAvailable(): boolean {
   }
 }
 
-export const MODEL_INFO = {
-  name: 'Qwen 2.5 1.5B Instruct',
-  sizeLabel: '1.0 GB',
-  url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
+export const MODELS = {
+  standard: {
+    key: 'standard' as const,
+    name: 'Qwen 2.5 1.5B (Standard)',
+    sizeLabel: '1.0 GB',
+    minBytes: 500_000_000,
+    url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
+  },
+  high: {
+    key: 'high' as const,
+    name: 'Qwen 2.5 3B (High quality)',
+    sizeLabel: '2.1 GB',
+    minBytes: 1_500_000_000,
+    url: 'https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf',
+    file: 'qwen2.5-3b-instruct-q4_k_m.gguf',
+  },
 };
+export type ModelKey = keyof typeof MODELS;
 
 const MODELS_DIR = `${FileSystem.documentDirectory}models/`;
-const MODEL_PATH = `${MODELS_DIR}qwen2.5-1.5b-instruct-q4_k_m.gguf`;
+
+import { getSetting, setSetting } from '@/services/db';
+
+export function selectedModel() {
+  const key = (getSetting('ai_model') as ModelKey) ?? 'standard';
+  return MODELS[key] ?? MODELS.standard;
+}
+
+export function setSelectedModel(key: ModelKey) {
+  setSetting('ai_model', key);
+  if (context) {
+    context.release().catch(() => {});
+    context = null;
+  }
+}
 
 let context: LlamaContext | null = null;
+let contextFile: string | null = null;
 
 export async function isModelDownloaded(): Promise<boolean> {
-  const info = await FileSystem.getInfoAsync(MODEL_PATH);
-  return info.exists && (info.size ?? 0) > 500_000_000;
+  const m = selectedModel();
+  const info = await FileSystem.getInfoAsync(`${MODELS_DIR}${m.file}`);
+  return info.exists && (info.size ?? 0) > m.minBytes;
 }
 
 export async function downloadModel(onProgress: (fraction: number) => void): Promise<void> {
+  const m = selectedModel();
+  const path = `${MODELS_DIR}${m.file}`;
   await FileSystem.makeDirectoryAsync(MODELS_DIR, { intermediates: true }).catch(() => {});
-  const download = FileSystem.createDownloadResumable(MODEL_INFO.url, MODEL_PATH, {}, (p) => {
+  const download = FileSystem.createDownloadResumable(m.url, path, {}, (p) => {
     if (p.totalBytesExpectedToWrite > 0) {
       onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
     }
   });
   const result = await download.downloadAsync();
   if (!result || result.status !== 200) {
-    await FileSystem.deleteAsync(MODEL_PATH, { idempotent: true });
+    await FileSystem.deleteAsync(path, { idempotent: true });
     throw new Error(`Download failed (status ${result?.status ?? 'unknown'})`);
   }
 }
@@ -48,16 +80,25 @@ export async function deleteModel(): Promise<void> {
     await context.release().catch(() => {});
     context = null;
   }
-  await FileSystem.deleteAsync(MODEL_PATH, { idempotent: true });
+  for (const m of Object.values(MODELS)) {
+    await FileSystem.deleteAsync(`${MODELS_DIR}${m.file}`, { idempotent: true });
+  }
 }
 
 async function getContext(): Promise<LlamaContext> {
+  const m = selectedModel();
+  const path = `${MODELS_DIR}${m.file}`;
+  if (context && contextFile !== m.file) {
+    await context.release().catch(() => {});
+    context = null;
+  }
   if (!context) {
     context = await initLlama({
-      model: MODEL_PATH.replace('file://', ''),
+      model: path.replace('file://', ''),
       n_ctx: 4096,
       n_gpu_layers: 99,
     });
+    contextFile = m.file;
   }
   return context;
 }

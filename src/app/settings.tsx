@@ -13,7 +13,10 @@ import {
 } from 'react-native';
 
 import { mono, themes } from '@/constants/theme';
+import { MODELS, ModelKey, selectedModel, setSelectedModel } from '@/services/ai';
 import {
+  BackupDest,
+  availableDestinations,
   backupAllPending,
   backupDestinationLabel,
   disableBackup,
@@ -30,18 +33,54 @@ export default function SettingsScreen() {
   const [progress, setProgress] = useState<string | null>(null);
   const pending = listPendingBackup().length;
 
-  const onToggle = useCallback(async (value: boolean) => {
-    if (!value) {
-      disableBackup();
-      setEnabled(false);
-      return;
-    }
-    const result = await enableBackup();
-    if (result.ok) {
-      setEnabled(true);
-    } else {
-      Alert.alert('Could not enable backup', result.error);
-    }
+  const [modelName, setModelName] = useState(selectedModel().name);
+
+  const pickDestination = useCallback((onDone: () => void) => {
+    const dests = availableDestinations();
+    Alert.alert('Back up to', 'Files go straight from your phone to your own storage.', [
+      ...dests.map((d) => ({
+        text: d.configured ? d.label : `${d.label} (setup needed)`,
+        onPress: async () => {
+          const result = await enableBackup(d.key as BackupDest);
+          if (result.ok) {
+            setEnabled(true);
+            onDone();
+          } else {
+            Alert.alert('Could not enable backup', result.error);
+          }
+        },
+      })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  }, []);
+
+  const onToggle = useCallback(
+    (value: boolean) => {
+      if (!value) {
+        disableBackup();
+        setEnabled(false);
+        return;
+      }
+      pickDestination(() => {});
+    },
+    [pickDestination]
+  );
+
+  const onPickModel = useCallback(() => {
+    Alert.alert(
+      'AI model',
+      'High quality is noticeably smarter but needs a 2.1 GB one-time download and a recent phone.',
+      [
+        ...Object.values(MODELS).map((m) => ({
+          text: m.name,
+          onPress: () => {
+            setSelectedModel(m.key as ModelKey);
+            setModelName(m.name);
+          },
+        })),
+        { text: 'Cancel', style: 'cancel' as const },
+      ]
+    );
   }, []);
 
   const onBackupAll = useCallback(async () => {
@@ -85,11 +124,13 @@ export default function SettingsScreen() {
           />
         </View>
         {enabled && (
-          <View style={[styles.subRow, { borderTopColor: c.hairline }]}>
+          <Pressable
+            style={[styles.subRow, { borderTopColor: c.hairline }]}
+            onPress={() => pickDestination(() => {})}>
             <Text style={[styles.rowSub, { color: c.secondary }]}>
-              Destination: {backupDestinationLabel()}
+              Destination: {backupDestinationLabel()} · tap to change
             </Text>
-          </View>
+          </Pressable>
         )}
         {enabled && pending > 0 && (
           <Pressable
@@ -120,6 +161,17 @@ export default function SettingsScreen() {
           <Text style={[styles.rowTitle, { color: c.ink }]}>Scan quality</Text>
           <Text style={[styles.rowSub, { color: c.secondary }]}>Maximum</Text>
         </View>
+      </View>
+
+      <Section label="AI" />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
+        <Pressable style={styles.row} onPress={onPickModel}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowTitle, { color: c.ink }]}>On-device AI model</Text>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>{modelName}</Text>
+          </View>
+          <Text style={[styles.rowSub, { color: c.accentText }]}>Change</Text>
+        </Pressable>
       </View>
 
       <Section label="ABOUT" />
