@@ -57,7 +57,8 @@ function guessTitle(text: string): string {
 }
 
 export async function scanAndSave(
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  forceCategory?: string
 ): Promise<number | null> {
   const { scannedImages } = await DocumentScanner.scanDocument({
     croppedImageQuality: scanQuality().value,
@@ -88,7 +89,11 @@ export async function scanAndSave(
   );
 
   const allText = pages.map((p) => p.text).join('\n');
-  const docId = insertDocument(guessTitle(allText), guessCategory(allText), pages);
+  const docId = insertDocument(
+    guessTitle(allText),
+    forceCategory ?? guessCategory(allText),
+    pages
+  );
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   tryBackupInBackground(docId);
   return docId;

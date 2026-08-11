@@ -5,6 +5,7 @@ import {
   refreshAsync,
 } from 'expo-auth-session';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as SecureStore from 'expo-secure-store';
 
 import { DROPBOX_APP_KEY, GOOGLE_IOS_CLIENT_ID } from '@/services/cloudKeys';
 import { getSetting, setSetting } from '@/services/db';
@@ -28,7 +29,7 @@ export function providerConfigured(p: CloudProvider): boolean {
 }
 
 export function providerConnected(p: CloudProvider): boolean {
-  return !!getSetting(`${p}_refresh_token`);
+  return getSetting(`${p}_connected`) === '1';
 }
 
 export async function connectProvider(p: CloudProvider): Promise<boolean> {
@@ -52,29 +53,33 @@ export async function connectProvider(p: CloudProvider): Promise<boolean> {
     },
     discovery
   );
-  setSetting(`${p}_access_token`, tokens.accessToken);
-  if (tokens.refreshToken) setSetting(`${p}_refresh_token`, tokens.refreshToken);
+  await SecureStore.setItemAsync(`${p}_access_token`, tokens.accessToken);
+  if (tokens.refreshToken) {
+    await SecureStore.setItemAsync(`${p}_refresh_token`, tokens.refreshToken);
+  }
+  setSetting(`${p}_connected`, '1');
   setSetting(`${p}_expires_at`, String(Date.now() + (tokens.expiresIn ?? 3600) * 1000));
   return true;
 }
 
-export function disconnectProvider(p: CloudProvider) {
-  setSetting(`${p}_access_token`, '');
-  setSetting(`${p}_refresh_token`, '');
+export async function disconnectProvider(p: CloudProvider) {
+  await SecureStore.deleteItemAsync(`${p}_access_token`);
+  await SecureStore.deleteItemAsync(`${p}_refresh_token`);
+  setSetting(`${p}_connected`, '0');
   setSetting(`${p}_expires_at`, '0');
 }
 
 async function accessToken(p: CloudProvider): Promise<string> {
   const expires = Number(getSetting(`${p}_expires_at`) ?? 0);
-  let token = getSetting(`${p}_access_token`) ?? '';
+  let token = (await SecureStore.getItemAsync(`${p}_access_token`)) ?? '';
   if (!token || Date.now() > expires - 60_000) {
-    const refreshToken = getSetting(`${p}_refresh_token`);
+    const refreshToken = await SecureStore.getItemAsync(`${p}_refresh_token`);
     if (!refreshToken) throw new Error('Not connected');
     const clientId = p === 'gdrive' ? GOOGLE_IOS_CLIENT_ID : DROPBOX_APP_KEY;
     const discovery = p === 'gdrive' ? GOOGLE_DISCOVERY : DROPBOX_DISCOVERY;
     const tokens = await refreshAsync({ clientId, refreshToken }, discovery);
     token = tokens.accessToken;
-    setSetting(`${p}_access_token`, token);
+    await SecureStore.setItemAsync(`${p}_access_token`, token);
     setSetting(`${p}_expires_at`, String(Date.now() + (tokens.expiresIn ?? 3600) * 1000));
   }
   return token;

@@ -37,6 +37,9 @@ export function initDb() {
   try {
     db.execSync(`ALTER TABLE documents ADD COLUMN backed_up INTEGER NOT NULL DEFAULT 0`);
   } catch {}
+  try {
+    db.execSync(`ALTER TABLE documents ADD COLUMN filter TEXT NOT NULL DEFAULT 'original'`);
+  } catch {}
   db.execSync(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   db.execSync(`
     CREATE TRIGGER IF NOT EXISTS pages_ai AFTER INSERT ON pages BEGIN
@@ -108,6 +111,19 @@ export function getAiSummary(id: number): string | null {
 
 export function setAiSummary(id: number, summary: string) {
   db.runSync(`UPDATE documents SET ai_summary = ? WHERE id = ?`, [summary, id]);
+}
+
+export function getFilter(id: number): string {
+  const row = db.getFirstSync<{ filter: string }>(`SELECT filter FROM documents WHERE id = ?`, [id]);
+  return row?.filter ?? 'original';
+}
+
+export function setFilter(id: number, filter: string) {
+  db.runSync(`UPDATE documents SET filter = ?, backed_up = 0 WHERE id = ?`, [filter, id]);
+}
+
+export function updatePageUri(pageId: number, uri: string) {
+  db.runSync(`UPDATE pages SET uri = ? WHERE id = ?`, [uri, pageId]);
 }
 
 export function setBackedUp(id: number, value: boolean) {

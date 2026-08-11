@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   Pressable,
@@ -77,11 +78,11 @@ export default function Library() {
 
   useFocusEffect(useCallback(() => refresh(query), [refresh, query]));
 
-  const onScan = async () => {
+  const onScan = async (forceCategory?: string) => {
     if (busy) return;
     setBusy(true);
     try {
-      const id = await scanAndSave((done, total) => setProcessing({ done, total }));
+      const id = await scanAndSave((done, total) => setProcessing({ done, total }), forceCategory);
       if (id) {
         refresh('');
         setQuery('');
@@ -170,7 +171,7 @@ export default function Library() {
             {!query && (
               <Pressable
                 style={[styles.emptyCta, { backgroundColor: c.accent }]}
-                onPress={onScan}
+                onPress={() => onScan()}
                 disabled={busy}
                 accessibilityRole="button">
                 <Text style={styles.emptyCtaText}>Scan your first page</Text>
@@ -234,7 +235,16 @@ export default function Library() {
 
       <Pressable
         style={styles.fabWrap}
-        onPress={onScan}
+        onPress={() => onScan()}
+        onLongPress={() =>
+          Alert.alert('Scan mode', undefined, [
+            { text: 'Document', onPress: () => onScan() },
+            { text: 'ID card (front & back)', onPress: () => onScan('IDs') },
+            { text: 'Passport', onPress: () => onScan('Passports') },
+            { text: 'Receipt', onPress: () => onScan('Receipts') },
+            { text: 'Cancel', style: 'cancel' },
+          ])
+        }
         onPressIn={() => (press.value = withSpring(0.92, { damping: 14, stiffness: 380 }))}
         onPressOut={() => (press.value = withSpring(1, { damping: 14, stiffness: 380 }))}
         disabled={busy}

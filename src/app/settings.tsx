@@ -1,3 +1,4 @@
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -24,7 +25,7 @@ import {
   enableBackup,
   isBackupEnabled,
 } from '@/services/backup';
-import { listPendingBackup, setSetting } from '@/services/db';
+import { getSetting, listPendingBackup, setSetting } from '@/services/db';
 
 export default function SettingsScreen() {
   const dark = useColorScheme() === 'dark';
@@ -36,6 +37,27 @@ export default function SettingsScreen() {
 
   const [modelName, setModelName] = useState(selectedModel().name);
   const [qualityLabel, setQualityLabel] = useState(scanQuality().label);
+  const [lockEnabled, setLockEnabled] = useState(getSetting('app_lock') === '1');
+
+  const onToggleLock = useCallback(async (value: boolean) => {
+    if (!value) {
+      setSetting('app_lock', '0');
+      setLockEnabled(false);
+      return;
+    }
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    const enrolled = await LocalAuthentication.isEnrolledAsync();
+    if (!hasHardware || !enrolled) {
+      Alert.alert('Face ID unavailable', 'Set up Face ID or a passcode in iOS Settings first.');
+      return;
+    }
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Enable app lock' });
+    if (result.success) {
+      setSetting('app_lock', '1');
+      setLockEnabled(true);
+    }
+  }, []);
+
 
   const onPickQuality = useCallback(() => {
     Alert.alert('Scan quality', 'Applies to new scans.', [
@@ -121,6 +143,23 @@ export default function SettingsScreen() {
       style={{ flex: 1, backgroundColor: c.bg }}
       contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Settings' }} />
+
+      <Section label="SECURITY" />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
+        <View style={styles.row}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowTitle, { color: c.ink }]}>Lock app with Face ID</Text>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>
+              Require Face ID every time iSkano opens.
+            </Text>
+          </View>
+          <Switch
+            value={lockEnabled}
+            onValueChange={onToggleLock}
+            trackColor={{ true: c.accent }}
+          />
+        </View>
+      </View>
 
       <Section label="PRIVACY" />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>

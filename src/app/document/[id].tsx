@@ -48,8 +48,19 @@ const fanIn = (i: number) => {
 
 import { Beam } from '@/components/Beam';
 import { mono, themes } from '@/constants/theme';
-import { deleteDocument, getDocument, getPages, getSetting, renameDocument } from '@/services/db';
-import { shareIdCardPdf, sharePdf } from '@/services/pdf';
+import * as ImageManipulator from 'expo-image-manipulator';
+
+import {
+  deleteDocument,
+  getDocument,
+  getFilter,
+  getPages,
+  getSetting,
+  renameDocument,
+  setFilter,
+  updatePageUri,
+} from '@/services/db';
+import { PDF_FILTERS, shareIdCardPdf, sharePdf } from '@/services/pdf';
 import {
   SmartSummary,
   aiEngineReady,
@@ -72,10 +83,38 @@ export default function DocumentScreen() {
   const [summarizing, setSummarizing] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [viewerUri, setViewerUri] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [filter, setFilterState] = useState('original');
   const { width: screenW, height: screenH } = useWindowDimensions();
 
   const doc = useMemo(() => getDocument(docId), [docId, version]);
   const pages = useMemo(() => getPages(docId), [docId, version]);
+
+
+  useEffect(() => {
+    setFilterState(getFilter(docId));
+  }, [docId]);
+
+  const onRotate = useCallback(async () => {
+    if (!viewerUri || rotating) return;
+    const page = pages.find((p) => p.uri === viewerUri);
+    if (!page) return;
+    setRotating(true);
+    try {
+      const result = await ImageManipulator.manipulateAsync(viewerUri, [{ rotate: 90 }], {
+        compress: 1,
+        format: ImageManipulator.SaveFormat.JPEG,
+      });
+      updatePageUri(page.id, result.uri);
+      setViewerUri(result.uri);
+      setVersion((v) => v + 1);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    } catch (e) {
+      Alert.alert('Could not rotate page', String(e));
+    } finally {
+      setRotating(false);
+    }
+  }, [viewerUri, rotating, pages]);
 
   useEffect(() => {
     let cancelled = false;
@@ -222,6 +261,7 @@ export default function DocumentScreen() {
   const tiles = [
     { label: translating ? '…' : 'Translate', color: c.accentText, onPress: onTranslate },
     { label: 'Ask AI', color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
+    { label: 'Text', color: c.accentText, onPress: () => router.push(`/text?docId=${docId}`) },
     { label: sharing ? '…' : 'Share PDF', color: c.accentText, onPress: onShare },
     { label: 'Sign & send', color: c.accentText, onPress: onSign },
     ...(pages.length === 2 || ((doc.category === 'IDs' || doc.category === 'Passports') && pages.length <= 2)
@@ -296,8 +336,52 @@ export default function DocumentScreen() {
             accessibilityLabel="Close">
             <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>✕</Text>
           </Pressable>
+          <Pressable
+            style={[styles.viewerClose, { right: 72 }]}
+            onPress={onRotate}
+            disabled={rotating}
+            accessibilityRole="button"
+            accessibilityLabel="Rotate page">
+            {rotating ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>⟳</Text>
+            )}
+          </Pressable>
         </View>
       </Modal>
+
+      <View style={styles.filterRow}>
+        {PDF_FILTERS.map((f) => (
+          <Pressable
+            key={f.key}
+            style={[
+              styles.filterChip,
+              {
+                backgroundColor: filter === f.key ? c.accent : c.card,
+                borderColor: filter === f.key ? c.accent : c.hairline,
+              },
+            ]}
+            onPress={() => {
+              setFilter(docId, f.key);
+              setFilterState(f.key);
+              Haptics.selectionAsync().catch(() => {});
+            }}
+            accessibilityRole="button">
+            <Text
+              style={{
+                color: filter === f.key ? '#fff' : c.secondary,
+                fontSize: 12,
+                fontWeight: '600',
+              }}>
+              {f.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={[styles.filterHint, { color: c.secondary }]}>
+        Filter applies to shared and backed-up PDFs
+      </Text>
 
       {(summary || summarizing) && (
         <View style={[styles.aiCard, { backgroundColor: c.card, borderColor: c.hairline }]}>
@@ -396,6 +480,20 @@ const styles = StyleSheet.create({
   skeleton: { height: 14, borderRadius: 7, width: '95%' },
   factWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginHorizontal: 20,
+    marginTop: 4,
+    flexWrap: 'wrap',
+  },
+  filterChip: {
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  filterHint: { fontSize: 11, marginHorizontal: 20, marginTop: 6 },
   tileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

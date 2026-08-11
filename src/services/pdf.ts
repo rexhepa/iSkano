@@ -2,7 +2,19 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-import { getDocument, getPages } from '@/services/db';
+import { getDocument, getFilter, getPages } from '@/services/db';
+
+export const PDF_FILTERS = [
+  { key: 'original', label: 'Original', css: 'none' },
+  { key: 'document', label: 'Document', css: 'contrast(1.25) brightness(1.08) saturate(0.85)' },
+  { key: 'grayscale', label: 'Grayscale', css: 'grayscale(1) contrast(1.1)' },
+  { key: 'bw', label: 'B&W', css: 'grayscale(1) contrast(2.4) brightness(1.15)' },
+  { key: 'ink', label: 'Save ink', css: 'grayscale(1) brightness(1.35) contrast(0.95)' },
+] as const;
+
+function filterCss(key: string): string {
+  return PDF_FILTERS.find((f) => f.key === key)?.css ?? 'none';
+}
 
 export async function buildPdf(
   docId: number,
@@ -21,6 +33,7 @@ export async function buildPdf(
       style="position: absolute; bottom: 6%; right: 6%; width: 26%; mix-blend-mode: multiply;" />`;
   }
 
+  const css = filterCss(getFilter(docId));
   const imgs: string[] = [];
   for (let i = 0; i < pages.length; i++) {
     const b64 = await FileSystem.readAsStringAsync(pages[i].uri, {
@@ -29,7 +42,7 @@ export async function buildPdf(
     const isLast = i === pages.length - 1;
     imgs.push(
       `<div style="page-break-after: always; position: relative; display: flex; align-items: center; justify-content: center;">
-         <img src="data:image/jpeg;base64,${b64}" style="max-width: 100%; max-height: 100%;" />
+         <img src="data:image/jpeg;base64,${b64}" style="max-width: 100%; max-height: 100%; filter: ${css};" />
          ${isLast ? sigTag : ''}
        </div>`
     );
