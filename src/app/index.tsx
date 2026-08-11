@@ -26,7 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Beam } from '@/components/Beam';
 import { Icon } from '@/components/Icon';
-import { fabGradient, themes } from '@/constants/theme';
+import { fabGradient, fonts, themes } from '@/constants/theme';
 import { Doc, searchDocuments, totalPages } from '@/services/db';
 import { scanAndSave } from '@/services/scanner';
 
@@ -153,9 +153,9 @@ export default function Library() {
                 <View style={[styles.emptyPage, { backgroundColor: c.card, borderColor: c.hairline }]}>
                   <View style={[styles.emptyLine, { backgroundColor: c.hairline }]} />
                   <View style={[styles.emptyLine, { backgroundColor: c.hairline, width: '55%' }]} />
-                </View>
-                <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                  <Beam height={116} radius={12} />
+                  <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <Beam height={120} radius={14} />
+                  </View>
                 </View>
               </View>
             )}
@@ -167,6 +167,15 @@ export default function Library() {
                 ? 'Search covers titles and the full OCR text of every page.'
                 : 'Point the camera at any page.\nIt stays on this phone.'}
             </Text>
+            {!query && (
+              <Pressable
+                style={[styles.emptyCta, { backgroundColor: c.accent }]}
+                onPress={onScan}
+                disabled={busy}
+                accessibilityRole="button">
+                <Text style={styles.emptyCtaText}>Scan your first page</Text>
+              </Pressable>
+            )}
           </View>
         }
         renderItem={({ item, index }) => (
@@ -262,7 +271,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  wordmark: { fontSize: 26, fontWeight: '700', letterSpacing: 0.2 },
+  wordmark: { fontSize: 26, fontFamily: fonts.display, letterSpacing: 0.2 },
   searchPill: {
     marginHorizontal: 20,
     height: 44,
@@ -315,8 +324,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyLine: { height: 6, borderRadius: 3, width: '90%' },
-  emptyTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8, textAlign: 'center' },
+  emptyTitle: { fontSize: 19, fontFamily: fonts.displaySemi, marginBottom: 8, textAlign: 'center' },
   emptyBody: { fontSize: 14, textAlign: 'center', lineHeight: 21 },
+  emptyCta: {
+    marginTop: 20,
+    borderRadius: 22,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  emptyCtaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   processingOverlay: {
     position: 'absolute',
     top: 0,

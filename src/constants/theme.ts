@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 export const themes = {
   light: {
     bg: '#F7F6F2',
@@ -39,4 +37,10 @@ export type Theme = typeof themes.light;
 
 export const fabGradient = ['#24B98A', '#0E6B52'] as const;
 
-export const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
+export const fonts = {
+  display: 'BricolageGrotesque_700Bold',
+  displaySemi: 'BricolageGrotesque_600SemiBold',
+  mono: 'JetBrainsMono_500Medium',
+};
+
+export const mono = 'JetBrainsMono_500Medium';
