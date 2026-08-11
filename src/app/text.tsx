@@ -14,11 +14,13 @@ import {
 
 import { fonts, themes } from '@/constants/theme';
 import { getPages } from '@/services/db';
+import { useT } from '@/services/i18n';
 
 export default function TextScreen() {
   const { docId } = useLocalSearchParams<{ docId: string }>();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
 
   const pages = useMemo(() => getPages(Number(docId)), [docId]);
@@ -51,8 +53,7 @@ export default function TextScreen() {
           ))
         ) : (
           <Text style={{ color: c.secondary, fontSize: 15, textAlign: 'center', marginTop: 60 }}>
-            No text was recognized on these pages.
-          </Text>
+{t('no_text')}</Text>
         )}
       </ScrollView>
       {fullText ? (
@@ -62,14 +63,14 @@ export default function TextScreen() {
             onPress={onCopy}
             accessibilityRole="button">
             <Text style={[styles.btnText, { color: copied ? '#fff' : c.accentText }]}>
-              {copied ? '✓ Copied' : 'Copy all'}
+              {copied ? t('copied') : t('copy_all')}
             </Text>
           </Pressable>
           <Pressable
             style={[styles.btn, { backgroundColor: c.card, borderColor: c.hairline }]}
             onPress={() => Share.share({ message: fullText })}
             accessibilityRole="button">
-            <Text style={[styles.btnText, { color: c.accentText }]}>Share text</Text>
+            <Text style={[styles.btnText, { color: c.accentText }]}>{t('share_text')}</Text>
           </Pressable>
         </View>
       ) : null}

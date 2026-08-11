@@ -5,6 +5,7 @@ import { Alert, StyleSheet, Text, View, useColorScheme } from 'react-native';
 
 import { Beam } from '@/components/Beam';
 import { themes } from '@/constants/theme';
+import { useT } from '@/services/i18n';
 import { scanAndSave } from '@/services/scanner';
 
 interface ScanApi {
@@ -25,6 +26,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [processing, setProcessing] = useState<{ done: number; total: number } | null>(null);
 
@@ -45,14 +47,14 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   );
 
   const pickMode = useCallback(() => {
-    Alert.alert('Scan mode', undefined, [
-      { text: 'Document', onPress: () => startScan() },
-      { text: 'ID card (front & back)', onPress: () => startScan('IDs') },
-      { text: 'Passport', onPress: () => startScan('Passports') },
-      { text: 'Receipt', onPress: () => startScan('Receipts') },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('scan_mode'), undefined, [
+      { text: t('tool_document'), onPress: () => startScan() },
+      { text: t('mode_id'), onPress: () => startScan('IDs') },
+      { text: t('tool_passport'), onPress: () => startScan('Passports') },
+      { text: t('tool_receipt'), onPress: () => startScan('Receipts') },
+      { text: t('cancel'), style: 'cancel' },
     ]);
-  }, [startScan]);
+  }, [startScan, t]);
 
   return (
     <ScanContext.Provider value={{ startScan, pickMode, busy }}>
@@ -62,9 +64,9 @@ export function ScanProvider({ children }: { children: ReactNode }) {
           <View style={[styles.card, { backgroundColor: c.card }]}>
             <Beam height={40} radius={12} />
             <Text style={[styles.cardText, { color: c.ink }]}>
-              Reading page {processing.done} of {processing.total}…
+              {t('reading_page', { d: processing.done, t: processing.total })}
             </Text>
-            <Text style={{ color: c.secondary, fontSize: 12 }}>on-device OCR</Text>
+            <Text style={{ color: c.secondary, fontSize: 12 }}>{t('on_device_ocr')}</Text>
           </View>
         </View>
       )}

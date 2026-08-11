@@ -26,10 +26,12 @@ import {
   isBackupEnabled,
 } from '@/services/backup';
 import { getSetting, listPendingBackup, setSetting } from '@/services/db';
+import { Lang, useT } from '@/services/i18n';
 
 export default function SettingsScreen() {
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t, lang, setLang } = useT();
   const [enabled, setEnabled] = useState(isBackupEnabled());
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -144,14 +146,33 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Settings' }} />
 
-      <Section label="SECURITY" />
+      <Section label={t('settings_general')} />
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
+        <Pressable
+          style={styles.row}
+          onPress={() =>
+            Alert.alert(t('language'), undefined, [
+              { text: 'English', onPress: () => setLang('en' as Lang) },
+              { text: 'Shqip', onPress: () => setLang('sq' as Lang) },
+              { text: t('cancel'), style: 'cancel' },
+            ])
+          }>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowTitle, { color: c.ink }]}>{t('language')}</Text>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>
+              {lang === 'sq' ? 'Shqip' : 'English'}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+
+      <Section label={t('settings_security')} />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.rowTitle, { color: c.ink }]}>Lock app with Face ID</Text>
+            <Text style={[styles.rowTitle, { color: c.ink }]}>{t('lock_title')}</Text>
             <Text style={[styles.rowSub, { color: c.secondary }]}>
-              Require Face ID every time iSkano opens.
-            </Text>
+{t('lock_sub')}</Text>
           </View>
           <Switch
             value={lockEnabled}
@@ -161,7 +182,7 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <Section label="PRIVACY" />
+      <Section label={t('settings_privacy')} />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
@@ -209,7 +230,7 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <Section label="SCANNING" />
+      <Section label={t('settings_scanning')} />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
         <Pressable style={styles.row} onPress={onPickQuality}>
           <View style={{ flex: 1 }}>

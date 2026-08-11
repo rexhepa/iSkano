@@ -20,11 +20,13 @@ import { useScan } from '@/components/ScanContext';
 import { TOOL_COLORS, ToolTile } from '@/components/ToolTile';
 import { fonts, themes } from '@/constants/theme';
 import { Doc, deleteDocument, searchDocuments, totalPages } from '@/services/db';
+import { useT } from '@/services/i18n';
 import { sharePdf } from '@/services/pdf';
 
 export default function Home() {
   const router = useRouter();
   const { startScan } = useScan();
+  const { t } = useT();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
   const [query, setQuery] = useState('');
@@ -41,26 +43,26 @@ export default function Home() {
   const onRowMenu = useCallback(
     (doc: Doc) => {
       Alert.alert(doc.title, undefined, [
-        { text: 'Share PDF', onPress: () => sharePdf(doc.id) },
+        { text: t('share_pdf'), onPress: () => sharePdf(doc.id) },
         {
-          text: 'Delete',
+          text: t('delete'),
           style: 'destructive',
           onPress: () => {
             deleteDocument(doc.id);
             refresh(query);
           },
         },
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
       ]);
     },
-    [refresh, query]
+    [refresh, query, t]
   );
 
   const tools = [
-    { icon: 'doc.text.fill', fallback: '🗎', label: 'Document', color: TOOL_COLORS.blue, onPress: () => startScan() },
-    { icon: 'person.crop.rectangle.fill', fallback: '🪪', label: 'ID card', color: TOOL_COLORS.purple, onPress: () => startScan('IDs') },
-    { icon: 'globe.europe.africa.fill', fallback: '🛂', label: 'Passport', color: TOOL_COLORS.teal, onPress: () => startScan('Passports') },
-    { icon: 'receipt.fill', fallback: '🧾', label: 'Receipt', color: TOOL_COLORS.amber, onPress: () => startScan('Receipts') },
+    { icon: 'doc.text.fill', fallback: '🗎', label: t('tool_document'), color: TOOL_COLORS.blue, onPress: () => startScan() },
+    { icon: 'person.crop.rectangle.fill', fallback: '🪪', label: t('tool_id'), color: TOOL_COLORS.purple, onPress: () => startScan('IDs') },
+    { icon: 'globe.europe.africa.fill', fallback: '🛂', label: t('tool_passport'), color: TOOL_COLORS.teal, onPress: () => startScan('Passports') },
+    { icon: 'receipt.fill', fallback: '🧾', label: t('tool_receipt'), color: TOOL_COLORS.amber, onPress: () => startScan('Receipts') },
   ];
 
   return (
@@ -77,8 +79,10 @@ export default function Home() {
               </Text>
               {pages > 0 && (
                 <Text style={[styles.stats, { color: c.secondary }]}>
-                  {pages.toLocaleString()} pages · {(pages * 0.01).toFixed(pages > 100 ? 0 : 1)} cm
-                  of paper saved
+                  {t('stats_line', {
+                    pages: pages.toLocaleString(),
+                    cm: (pages * 0.01).toFixed(pages > 100 ? 0 : 1),
+                  })}
                 </Text>
               )}
             </View>
@@ -87,7 +91,7 @@ export default function Home() {
               <Icon name="magnifyingglass" fallback="⌕" size={15} color={c.secondary} />
               <TextInput
                 style={[styles.searchInput, { color: c.ink }]}
-                placeholder="Search inside every document"
+                placeholder={t('search_placeholder')}
                 placeholderTextColor={c.secondary}
                 value={query}
                 onChangeText={(t) => {
@@ -109,7 +113,7 @@ export default function Home() {
 
             {docs.length > 0 && (
               <Text style={[styles.sectionTitle, { color: c.ink }]}>
-                {query ? 'Results' : 'Recents'}
+                {query ? t('results') : t('recents')}
               </Text>
             )}
           </>
@@ -127,12 +131,10 @@ export default function Home() {
               </View>
             </View>
             <Text style={[styles.emptyTitle, { color: c.ink }]}>
-              {query ? `No matches for “${query}”` : 'Nothing scanned yet'}
+              {query ? t('no_matches', { q: query }) : t('nothing_scanned')}
             </Text>
             <Text style={[styles.emptyBody, { color: c.secondary }]}>
-              {query
-                ? 'Search covers titles and the full text of every page.'
-                : 'Tap a tile above or the green button below.\nEverything stays on this phone.'}
+{query ? t('search_hint') : t('empty_hint')}
             </Text>
           </View>
         }
@@ -161,7 +163,7 @@ export default function Home() {
                     month: '2-digit',
                     year: '2-digit',
                   })}{' '}
-                  · {item.page_count} {item.page_count === 1 ? 'page' : 'pages'}
+                  · {item.page_count} {item.page_count === 1 ? t('page') : t('pages')}
                 </Text>
                 {item.snip ? (
                   <Text style={[styles.rowSnip, { color: c.secondary }]} numberOfLines={1}>

@@ -60,7 +60,9 @@ import {
   setFilter,
   updatePageUri,
 } from '@/services/db';
+import { useT } from '@/services/i18n';
 import { PDF_FILTERS, shareIdCardPdf, sharePdf } from '@/services/pdf';
+import { shareAsWord } from '@/services/word';
 import {
   SmartSummary,
   aiEngineReady,
@@ -75,6 +77,7 @@ export default function DocumentScreen() {
   const router = useRouter();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   const [version, setVersion] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [translating, setTranslating] = useState(false);
@@ -161,10 +164,10 @@ export default function DocumentScreen() {
   }, [doc, docId]);
 
   const onDelete = useCallback(() => {
-    Alert.alert('Delete document?', 'This removes the scan and its pages from your phone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('delete_q'), t('delete_body'), [
+      { text: t('cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('delete'),
         style: 'destructive',
         onPress: () => {
           deleteDocument(docId);
@@ -191,7 +194,7 @@ export default function DocumentScreen() {
       Alert.alert('No text found', 'This document has no recognized text to translate.');
       return;
     }
-    Alert.alert('Translate to', 'The language pack downloads once, then works offline.', [
+    Alert.alert(t('translate_to'), t('translate_body'), [
       ...TARGET_LANGUAGES.map((l) => ({
         text: l.label,
         onPress: async () => {
@@ -206,9 +209,9 @@ export default function DocumentScreen() {
           }
         },
       })),
-      { text: 'Cancel', style: 'cancel' as const },
+      { text: t('cancel'), style: 'cancel' as const },
     ]);
-  }, [pages]);
+  }, [pages, t]);
 
   if (!doc) return null;
 
@@ -259,15 +262,16 @@ export default function DocumentScreen() {
   };
 
   const tiles = [
-    { label: translating ? '…' : 'Translate', color: c.accentText, onPress: onTranslate },
-    { label: 'Ask AI', color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
-    { label: 'Text', color: c.accentText, onPress: () => router.push(`/text?docId=${docId}`) },
-    { label: sharing ? '…' : 'Share PDF', color: c.accentText, onPress: onShare },
-    { label: 'Sign & send', color: c.accentText, onPress: onSign },
+    { label: translating ? '…' : t('translate'), color: c.accentText, onPress: onTranslate },
+    { label: t('ask_ai'), color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
+    { label: t('text'), color: c.accentText, onPress: () => router.push(`/text?docId=${docId}`) },
+    { label: t('to_word'), color: c.accentText, onPress: () => shareAsWord(docId) },
+    { label: sharing ? '…' : t('share_pdf'), color: c.accentText, onPress: onShare },
+    { label: t('sign_send'), color: c.accentText, onPress: onSign },
     ...(pages.length === 2 || ((doc.category === 'IDs' || doc.category === 'Passports') && pages.length <= 2)
-      ? [{ label: 'ID card PDF', color: c.accentText, onPress: () => shareIdCardPdf(docId) }]
+      ? [{ label: t('id_card_pdf'), color: c.accentText, onPress: () => shareIdCardPdf(docId) }]
       : []),
-    { label: 'Delete', color: c.delete, onPress: onDelete },
+    { label: t('delete'), color: c.delete, onPress: onDelete },
   ];
 
   return (
@@ -281,12 +285,12 @@ export default function DocumentScreen() {
           {doc.title}
         </Text>
         <Text style={[styles.meta, { color: c.secondary }]}>
-          {pages.length} {pages.length === 1 ? 'page' : 'pages'} · scanned{' '}
+{pages.length} {pages.length === 1 ? t('page') : t('pages')} · {t('scanned')}{' '}
           {new Date(doc.created_at).toLocaleDateString(undefined, {
             month: 'short',
             day: 'numeric',
           })}{' '}
-          · tap title to rename
+          · {t('rename_hint')}
         </Text>
       </Pressable>
 
@@ -380,15 +384,14 @@ export default function DocumentScreen() {
         ))}
       </View>
       <Text style={[styles.filterHint, { color: c.secondary }]}>
-        Filter applies to shared and backed-up PDFs
-      </Text>
+{t('filter_hint')}</Text>
 
       {(summary || summarizing) && (
         <View style={[styles.aiCard, { backgroundColor: c.card, borderColor: c.hairline }]}>
           <View style={styles.aiCardHeader}>
-            <Text style={[styles.aiCardLabel, { color: c.accent }]}>AI SUMMARY</Text>
+            <Text style={[styles.aiCardLabel, { color: c.accent }]}>{t('ai_summary')}</Text>
             <View style={[styles.onDevicePill, { backgroundColor: c.chipBg }]}>
-              <Text style={{ color: c.chipText, fontSize: 10, fontWeight: '600' }}>on-device</Text>
+              <Text style={{ color: c.chipText, fontSize: 10, fontWeight: '600' }}>{t('on_device')}</Text>
             </View>
           </View>
 
@@ -430,7 +433,7 @@ export default function DocumentScreen() {
                   ))}
                 </View>
               )}
-              <Text style={{ color: c.secondary, fontSize: 11 }}>Tap a value to copy it</Text>
+              <Text style={{ color: c.secondary, fontSize: 11 }}>{t('tap_copy')}</Text>
             </>
           ) : null}
         </View>

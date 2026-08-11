@@ -8,6 +8,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
 import { AppLock } from '@/components/AppLock';
+import { LanguageProvider } from '@/services/i18n';
 import { initDb } from '@/services/db';
 
 initDb();
@@ -22,6 +23,7 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <LanguageProvider>
       <AppLock>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -31,6 +33,7 @@ export default function RootLayout() {
           <Stack.Screen name="text" options={{ title: 'Text' }} />
         </Stack>
       </AppLock>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

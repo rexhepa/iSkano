@@ -4,6 +4,7 @@ import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from 'rea
 
 import { fonts, themes } from '@/constants/theme';
 import { getSetting } from '@/services/db';
+import { useT } from '@/services/i18n';
 
 export function appLockEnabled(): boolean {
   return getSetting('app_lock') === '1';
@@ -12,6 +13,7 @@ export function appLockEnabled(): boolean {
 export function AppLock({ children }: { children: ReactNode }) {
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   const [locked, setLocked] = useState(appLockEnabled());
   const authenticating = useRef(false);
 
@@ -46,12 +48,12 @@ export function AppLock({ children }: { children: ReactNode }) {
       <Text style={[styles.title, { color: c.ink }]}>
         <Text style={{ color: c.accent }}>i</Text>Skano
       </Text>
-      <Text style={[styles.body, { color: c.secondary }]}>Your documents are locked.</Text>
+      <Text style={[styles.body, { color: c.secondary }]}>{t('locked_body')}</Text>
       <Pressable
         style={[styles.btn, { backgroundColor: c.accent }]}
         onPress={unlock}
         accessibilityRole="button">
-        <Text style={styles.btnText}>Unlock with Face ID</Text>
+        <Text style={styles.btnText}>{t('unlock')}</Text>
       </Pressable>
     </View>
   );

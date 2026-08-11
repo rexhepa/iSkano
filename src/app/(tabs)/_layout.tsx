@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, useColorScheme } from 'react-
 import { Icon } from '@/components/Icon';
 import { ScanProvider, useScan } from '@/components/ScanContext';
 import { fabGradient, themes } from '@/constants/theme';
+import { useT } from '@/services/i18n';
 
 function ScanButton() {
   const { startScan, pickMode, busy } = useScan();
@@ -34,6 +35,7 @@ function ScanButton() {
 export default function TabsLayout() {
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   return (
     <ScanProvider>
       <Tabs
@@ -52,14 +54,14 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Home',
+            title: t('tab_home'),
             tabBarIcon: ({ color }) => <Icon name="house.fill" fallback="⌂" size={22} color={color} />,
           }}
         />
         <Tabs.Screen
           name="files"
           options={{
-            title: 'Files',
+            title: t('tab_files'),
             tabBarIcon: ({ color }) => <Icon name="folder.fill" fallback="🗀" size={22} color={color} />,
           }}
         />
@@ -71,7 +73,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="tools"
           options={{
-            title: 'Tools',
+            title: t('tab_tools'),
             tabBarIcon: ({ color }) => (
               <Icon name="square.grid.2x2.fill" fallback="⊞" size={22} color={color} />
             ),
@@ -80,7 +82,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="settings"
           options={{
-            title: 'Settings',
+            title: t('tab_settings'),
             tabBarIcon: ({ color }) => <Icon name="gearshape.fill" fallback="⚙" size={22} color={color} />,
           }}
         />

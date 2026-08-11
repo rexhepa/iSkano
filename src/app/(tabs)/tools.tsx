@@ -6,10 +6,12 @@ import { ScrollView } from 'react-native';
 import { useScan } from '@/components/ScanContext';
 import { TOOL_COLORS, ToolTile } from '@/components/ToolTile';
 import { fonts, themes } from '@/constants/theme';
+import { useT } from '@/services/i18n';
 
 export default function Tools() {
   const router = useRouter();
   const { startScan } = useScan();
+  const { t } = useT();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
 
@@ -21,26 +23,25 @@ export default function Tools() {
     onPress: () => void;
   }[][] = [
     [
-      { icon: 'doc.viewfinder.fill', fallback: '🗎', label: 'Scan document', color: TOOL_COLORS.blue, onPress: () => startScan() },
-      { icon: 'person.crop.rectangle.fill', fallback: '🪪', label: 'Scan ID card', color: TOOL_COLORS.purple, onPress: () => startScan('IDs') },
+      { icon: 'doc.viewfinder.fill', fallback: '🗎', label: t('scan_document'), color: TOOL_COLORS.blue, onPress: () => startScan() },
+      { icon: 'person.crop.rectangle.fill', fallback: '🪪', label: t('scan_id'), color: TOOL_COLORS.purple, onPress: () => startScan('IDs') },
     ],
     [
-      { icon: 'globe.europe.africa.fill', fallback: '🛂', label: 'Scan passport', color: TOOL_COLORS.teal, onPress: () => startScan('Passports') },
-      { icon: 'receipt.fill', fallback: '🧾', label: 'Scan receipt', color: TOOL_COLORS.amber, onPress: () => startScan('Receipts') },
+      { icon: 'globe.europe.africa.fill', fallback: '🛂', label: t('scan_passport'), color: TOOL_COLORS.teal, onPress: () => startScan('Passports') },
+      { icon: 'receipt.fill', fallback: '🧾', label: t('scan_receipt'), color: TOOL_COLORS.amber, onPress: () => startScan('Receipts') },
     ],
     [
-      { icon: 'signature', fallback: '✍', label: 'My signature', color: TOOL_COLORS.indigo, onPress: () => router.push('/sign') },
-      { icon: 'sparkles', fallback: '✦', label: 'Ask AI', color: TOOL_COLORS.green, onPress: () => router.push('/files') },
+      { icon: 'signature', fallback: '✍', label: t('my_signature'), color: TOOL_COLORS.indigo, onPress: () => router.push('/sign') },
+      { icon: 'sparkles', fallback: '✦', label: t('ask_ai'), color: TOOL_COLORS.green, onPress: () => router.push('/files') },
     ],
   ];
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text style={[styles.title, { color: c.ink }]}>Tools</Text>
+        <Text style={[styles.title, { color: c.ink }]}>{t('tools_title')}</Text>
         <Text style={[styles.subtitle, { color: c.secondary }]}>
-          Everything free · everything on this phone
-        </Text>
+{t('tools_subtitle')}</Text>
         {rows.map((row, i) => (
           <View key={i} style={styles.row}>
             {row.map((t) => (
@@ -49,9 +50,7 @@ export default function Tools() {
           </View>
         ))}
         <Text style={[styles.hint, { color: c.secondary }]}>
-          Translate, Extract text, Sign & send and ID-card PDF live inside every document — open one
-          from Home or Files.
-        </Text>
+{t('tools_hint')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

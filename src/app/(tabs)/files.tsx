@@ -15,6 +15,7 @@ import { Icon } from '@/components/Icon';
 import { TOOL_COLORS, ToolColor } from '@/components/ToolTile';
 import { fonts, themes } from '@/constants/theme';
 import { Doc, listDocuments } from '@/services/db';
+import { useT } from '@/services/i18n';
 
 const CATEGORY_STYLE: Record<string, { icon: string; fallback: string; color: ToolColor }> = {
   Documents: { icon: 'doc.text.fill', fallback: '🗎', color: TOOL_COLORS.blue },
@@ -29,6 +30,7 @@ export default function Files() {
   const router = useRouter();
   const dark = useColorScheme() === 'dark';
   const c = dark ? themes.dark : themes.light;
+  const { t } = useT();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [category, setCategory] = useState<string | null>(null);
 
@@ -49,10 +51,10 @@ export default function Files() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={['top']}>
       <Text style={[styles.title, { color: c.ink }]}>
-        {category ?? 'Files'}
+        {category ?? t('files_title')}
         {category && (
           <Text style={{ color: c.accent, fontSize: 15 }} onPress={() => setCategory(null)}>
-            {'   '}‹ All
+            {'   '}‹ {t('all')}
           </Text>
         )}
       </Text>
@@ -93,8 +95,7 @@ export default function Files() {
         contentContainerStyle={{ paddingBottom: 40, paddingTop: 8 }}
         ListEmptyComponent={
           <Text style={{ color: c.secondary, textAlign: 'center', marginTop: 60, fontSize: 15 }}>
-            Nothing here yet — scan something first.
-          </Text>
+{t('nothing_here')}</Text>
         }
         renderItem={({ item }) => (
           <Pressable
@@ -115,7 +116,7 @@ export default function Files() {
               </Text>
               <Text style={[styles.rowMeta, { color: c.secondary }]}>
                 {item.backed_up ? '☁ ' : ''}
-                {item.category} · {item.page_count} {item.page_count === 1 ? 'page' : 'pages'}
+                {item.category} · {item.page_count} {item.page_count === 1 ? t('page') : t('pages')}
               </Text>
             </View>
             <Icon name="chevron.right" fallback="›" size={15} color={c.secondary} />
