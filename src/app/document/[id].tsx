@@ -224,7 +224,7 @@ export default function DocumentScreen() {
     { label: 'Ask AI', color: c.accentText, onPress: () => router.push(`/ask?docId=${docId}`) },
     { label: sharing ? '…' : 'Share PDF', color: c.accentText, onPress: onShare },
     { label: 'Sign & send', color: c.accentText, onPress: onSign },
-    ...(pages.length === 2
+    ...(pages.length === 2 || ((doc.category === 'IDs' || doc.category === 'Passports') && pages.length <= 2)
       ? [{ label: 'ID card PDF', color: c.accentText, onPress: () => shareIdCardPdf(docId) }]
       : []),
     { label: 'Delete', color: c.delete, onPress: onDelete },

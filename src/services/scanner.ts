@@ -20,13 +20,29 @@ export function scanQuality() {
 const SCANS_DIR = `${FileSystem.documentDirectory}scans/`;
 
 const CATEGORY_RULES: [RegExp, string][] = [
+  [/\b(reisepass|passeport|pasaport[ëa]?|passport)\b/i, 'Passports'],
+  [
+    /\b(personalausweis|ausweis|identity\s*card|id\s*card|letërnjoftim|carta\s+d'identità|aufenthaltstitel|führerschein|patent[ëa]|driv(er'?s)?\s*licen[cs]e)\b/i,
+    'IDs',
+  ],
   [/\b(invoice|rechnung|fatur[ëe]|faktur)/i, 'Invoices'],
   [/\b(receipt|kassenbon|quittung|kupon|bon)\b/i, 'Receipts'],
-  [/\b(contract|vertrag|kontrat[ëe]|agreement)/i, 'Contracts'],
-  [/\b(passport|personalausweis|ausweis|identity|letërnjoftim)/i, 'IDs'],
+  [/\b(contract|vertrag|kontrat[ëe]|agreement|mietvertrag)/i, 'Contracts'],
 ];
 
+function detectMrz(text: string): 'passport' | 'id' | null {
+  const mrzLines = text
+    .split('\n')
+    .map((l) => l.replace(/\s/g, ''))
+    .filter((l) => l.length >= 25 && /^[A-Z0-9<]+$/.test(l) && (l.match(/</g)?.length ?? 0) >= 4);
+  if (mrzLines.length === 0) return null;
+  return mrzLines.some((l) => l.startsWith('P<')) ? 'passport' : 'id';
+}
+
 function guessCategory(text: string): string {
+  const mrz = detectMrz(text);
+  if (mrz === 'passport') return 'Passports';
+  if (mrz === 'id') return 'IDs';
   for (const [re, cat] of CATEGORY_RULES) if (re.test(text)) return cat;
   return 'Documents';
 }
