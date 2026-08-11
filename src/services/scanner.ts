@@ -4,7 +4,18 @@ import * as Haptics from 'expo-haptics';
 import DocumentScanner from 'react-native-document-scanner-plugin';
 
 import { tryBackupInBackground } from '@/services/backup';
-import { insertDocument } from '@/services/db';
+import { getSetting, insertDocument } from '@/services/db';
+
+export const SCAN_QUALITIES = [
+  { key: 'max', label: 'Maximum', value: 100, hint: 'Best detail, biggest files' },
+  { key: 'high', label: 'High', value: 90, hint: 'Near-perfect, half the size' },
+  { key: 'compact', label: 'Compact', value: 75, hint: 'Small files, still sharp' },
+] as const;
+
+export function scanQuality() {
+  const key = getSetting('scan_quality') ?? 'max';
+  return SCAN_QUALITIES.find((q) => q.key === key) ?? SCAN_QUALITIES[0];
+}
 
 const SCANS_DIR = `${FileSystem.documentDirectory}scans/`;
 
@@ -32,7 +43,9 @@ function guessTitle(text: string): string {
 export async function scanAndSave(
   onProgress?: (done: number, total: number) => void
 ): Promise<number | null> {
-  const { scannedImages } = await DocumentScanner.scanDocument({ croppedImageQuality: 100 });
+  const { scannedImages } = await DocumentScanner.scanDocument({
+    croppedImageQuality: scanQuality().value,
+  });
   if (!scannedImages || scannedImages.length === 0) return null;
 
   await FileSystem.makeDirectoryAsync(SCANS_DIR, { intermediates: true }).catch(() => {});

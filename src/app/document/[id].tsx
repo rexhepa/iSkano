@@ -7,6 +7,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -14,6 +15,7 @@ import {
   Text,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   FadeInUp,
@@ -69,6 +71,8 @@ export default function DocumentScreen() {
   const [summary, setSummary] = useState<SmartSummary | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
+  const { width: screenW, height: screenH } = useWindowDimensions();
 
   const doc = useMemo(() => getDocument(docId), [docId, version]);
   const pages = useMemo(() => getPages(docId), [docId, version]);
@@ -254,13 +258,46 @@ export default function DocumentScreen() {
         contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingVertical: 16 }}
         renderItem={({ item, index }) => (
           <Animated.View entering={fanIn(index)}>
-            <Image
-              source={{ uri: item.uri }}
-              style={[styles.pageThumb, { borderColor: c.hairline }]}
-            />
+            <Pressable
+              onPress={() => setViewerUri(item.uri)}
+              accessibilityRole="button"
+              accessibilityLabel={`Open page ${index + 1}`}>
+              <Image
+                source={{ uri: item.uri }}
+                style={[styles.pageThumb, { borderColor: c.hairline }]}
+              />
+            </Pressable>
           </Animated.View>
         )}
       />
+
+      <Modal
+        visible={viewerUri !== null}
+        animationType="fade"
+        onRequestClose={() => setViewerUri(null)}>
+        <View style={styles.viewerRoot}>
+          <ScrollView
+            maximumZoomScale={5}
+            minimumZoomScale={1}
+            contentContainerStyle={{ width: screenW, height: screenH }}
+            centerContent>
+            {viewerUri && (
+              <Image
+                source={{ uri: viewerUri }}
+                style={{ width: screenW, height: screenH }}
+                resizeMode="contain"
+              />
+            )}
+          </ScrollView>
+          <Pressable
+            style={styles.viewerClose}
+            onPress={() => setViewerUri(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Close">
+            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>✕</Text>
+          </Pressable>
+        </View>
+      </Modal>
 
       {(summary || summarizing) && (
         <View style={[styles.aiCard, { backgroundColor: c.card, borderColor: c.hairline }]}>
@@ -376,6 +413,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tileLabel: { fontSize: 12.5, fontWeight: '600' },
+  viewerRoot: { flex: 1, backgroundColor: '#000' },
+  viewerClose: {
+    position: 'absolute',
+    top: 56,
+    right: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   overlayBar: {
     position: 'absolute',
     bottom: 30,

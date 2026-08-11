@@ -1,0 +1,59 @@
+diff --git a/node_modules/@react-native-ml-kit/translate-text/ios/TranslateText.m b/node_modules/@react-native-ml-kit/translate-text/ios/TranslateText.m
+index 9acdd8a..a8f4973 100644
+--- a/node_modules/@react-native-ml-kit/translate-text/ios/TranslateText.m
++++ b/node_modules/@react-native-ml-kit/translate-text/ios/TranslateText.m
+@@ -2,15 +2,51 @@
+ 
+ #import "TranslateText.h"
+ 
++@import MLKitCommon;
++@import MLKitTranslate;
+ 
+ @implementation TranslateText
+ 
+ RCT_EXPORT_MODULE()
+ 
+-RCT_EXPORT_METHOD(sampleMethod:(NSString *)stringArgument numberParameter:(nonnull NSNumber *)numberArgument callback:(RCTResponseSenderBlock)callback)
++RCT_EXPORT_METHOD(translate:(NSDictionary *)options
++                  resolver:(RCTPromiseResolveBlock)resolve
++                  rejecter:(RCTPromiseRejectBlock)reject)
+ {
+-    // TODO: Implement some actually useful functionality
+-    callback(@[[NSString stringWithFormat: @"numberArgument: %@ stringArgument: %@", numberArgument, stringArgument]]);
++    NSString *text = options[@"text"];
++    NSString *sourceLanguage = options[@"sourceLanguage"];
++    NSString *targetLanguage = options[@"targetLanguage"];
++
++    if (text == nil || sourceLanguage == nil || targetLanguage == nil) {
++        reject(@"TranslateText", @"text, sourceLanguage and targetLanguage are required", nil);
++        return;
++    }
++
++    MLKTranslatorOptions *translatorOptions =
++        [[MLKTranslatorOptions alloc] initWithSourceLanguage:sourceLanguage
++                                              targetLanguage:targetLanguage];
++    MLKTranslator *translator = [MLKTranslator translatorWithOptions:translatorOptions];
++
++    BOOL requireWifi = [options[@"requireWifi"] boolValue];
++    MLKModelDownloadConditions *conditions =
++        [[MLKModelDownloadConditions alloc] initWithAllowsCellularAccess:!requireWifi
++                                       allowsBackgroundDownloading:YES];
++
++    [translator downloadModelIfNeededWithConditions:conditions
++                                         completion:^(NSError *_Nullable error) {
++        if (error != nil) {
++            reject(@"TranslateText", @"Language model download failed", error);
++            return;
++        }
++        [translator translateText:text
++                       completion:^(NSString *_Nullable result, NSError *_Nullable error) {
++            if (error != nil) {
++                reject(@"TranslateText", @"Translation failed", error);
++                return;
++            }
++            resolve(result);
++        }];
++    }];
+ }
+ 
+ @end

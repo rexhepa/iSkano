@@ -14,6 +14,7 @@ import {
 
 import { mono, themes } from '@/constants/theme';
 import { MODELS, ModelKey, selectedModel, setSelectedModel } from '@/services/ai';
+import { SCAN_QUALITIES, scanQuality } from '@/services/scanner';
 import {
   BackupDest,
   availableDestinations,
@@ -23,7 +24,7 @@ import {
   enableBackup,
   isBackupEnabled,
 } from '@/services/backup';
-import { listPendingBackup } from '@/services/db';
+import { listPendingBackup, setSetting } from '@/services/db';
 
 export default function SettingsScreen() {
   const dark = useColorScheme() === 'dark';
@@ -34,6 +35,20 @@ export default function SettingsScreen() {
   const pending = listPendingBackup().length;
 
   const [modelName, setModelName] = useState(selectedModel().name);
+  const [qualityLabel, setQualityLabel] = useState(scanQuality().label);
+
+  const onPickQuality = useCallback(() => {
+    Alert.alert('Scan quality', 'Applies to new scans.', [
+      ...SCAN_QUALITIES.map((q) => ({
+        text: `${q.label} — ${q.hint}`,
+        onPress: () => {
+          setSetting('scan_quality', q.key);
+          setQualityLabel(q.label);
+        },
+      })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  }, []);
 
   const pickDestination = useCallback((onDone: () => void) => {
     const dests = availableDestinations();
@@ -157,10 +172,13 @@ export default function SettingsScreen() {
 
       <Section label="SCANNING" />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.hairline }]}>
-        <View style={styles.row}>
-          <Text style={[styles.rowTitle, { color: c.ink }]}>Scan quality</Text>
-          <Text style={[styles.rowSub, { color: c.secondary }]}>Maximum</Text>
-        </View>
+        <Pressable style={styles.row} onPress={onPickQuality}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowTitle, { color: c.ink }]}>Scan quality</Text>
+            <Text style={[styles.rowSub, { color: c.secondary }]}>{qualityLabel}</Text>
+          </View>
+          <Text style={[styles.rowSub, { color: c.accentText }]}>Change</Text>
+        </Pressable>
       </View>
 
       <Section label="AI" />
