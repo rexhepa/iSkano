@@ -23,14 +23,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AppLock>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false, title: 'Library' }} />
-        <Stack.Screen name="document/[id]" options={{ title: '' }} />
-        <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="sign" options={{ title: 'Your signature' }} />
-        <Stack.Screen name="text" options={{ title: 'Text' }} />
-      </Stack>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="document/[id]" options={{ title: '' }} />
+          <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
+          <Stack.Screen name="sign" options={{ title: 'Your signature' }} />
+          <Stack.Screen name="text" options={{ title: 'Text' }} />
+        </Stack>
       </AppLock>
     </ThemeProvider>
   );

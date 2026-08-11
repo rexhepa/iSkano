@@ -1,6 +1,8 @@
 import { SymbolView } from 'expo-symbols';
 import { Platform, Text } from 'react-native';
 
+import type { ColorValue } from 'react-native';
+
 export function Icon({
   name,
   fallback,
@@ -10,7 +12,7 @@ export function Icon({
   name: string;
   fallback: string;
   size?: number;
-  color?: string;
+  color?: ColorValue;
 }) {
   if (Platform.OS === 'ios') {
     return <SymbolView name={name as never} size={size} tintColor={color} />;
