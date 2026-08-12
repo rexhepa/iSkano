@@ -26,7 +26,7 @@ export default function RootLayout() {
       <LanguageProvider>
       <AppLock>
         <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "iSkano" }} />
           <Stack.Screen name="document/[id]" options={{ title: '' }} />
           <Stack.Screen name="ask" options={{ title: 'Ask AI' }} />
           <Stack.Screen name="sign" options={{ title: 'Your signature' }} />

@@ -53,15 +53,13 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import {
   deleteDocument,
   getDocument,
-  getFilter,
   getPages,
   getSetting,
   renameDocument,
-  setFilter,
   updatePageUri,
 } from '@/services/db';
 import { useT } from '@/services/i18n';
-import { PDF_FILTERS, shareIdCardPdf, sharePdf } from '@/services/pdf';
+import { shareIdCardPdf, sharePdf } from '@/services/pdf';
 import { shareAsWord } from '@/services/word';
 import {
   SmartSummary,
@@ -87,16 +85,11 @@ export default function DocumentScreen() {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [viewerUri, setViewerUri] = useState<string | null>(null);
   const [rotating, setRotating] = useState(false);
-  const [filter, setFilterState] = useState('original');
   const { width: screenW, height: screenH } = useWindowDimensions();
 
   const doc = useMemo(() => getDocument(docId), [docId, version]);
   const pages = useMemo(() => getPages(docId), [docId, version]);
 
-
-  useEffect(() => {
-    setFilterState(getFilter(docId));
-  }, [docId]);
 
   const onRotate = useCallback(async () => {
     if (!viewerUri || rotating) return;
@@ -355,36 +348,6 @@ export default function DocumentScreen() {
         </View>
       </Modal>
 
-      <View style={styles.filterRow}>
-        {PDF_FILTERS.map((f) => (
-          <Pressable
-            key={f.key}
-            style={[
-              styles.filterChip,
-              {
-                backgroundColor: filter === f.key ? c.accent : c.card,
-                borderColor: filter === f.key ? c.accent : c.hairline,
-              },
-            ]}
-            onPress={() => {
-              setFilter(docId, f.key);
-              setFilterState(f.key);
-              Haptics.selectionAsync().catch(() => {});
-            }}
-            accessibilityRole="button">
-            <Text
-              style={{
-                color: filter === f.key ? '#fff' : c.secondary,
-                fontSize: 12,
-                fontWeight: '600',
-              }}>
-              {f.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={[styles.filterHint, { color: c.secondary }]}>
-{t('filter_hint')}</Text>
 
       {(summary || summarizing) && (
         <View style={[styles.aiCard, { backgroundColor: c.card, borderColor: c.hairline }]}>
@@ -483,20 +446,6 @@ const styles = StyleSheet.create({
   skeleton: { height: 14, borderRadius: 7, width: '95%' },
   factWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginHorizontal: 20,
-    marginTop: 4,
-    flexWrap: 'wrap',
-  },
-  filterChip: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  filterHint: { fontSize: 11, marginHorizontal: 20, marginTop: 6 },
   tileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
