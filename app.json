@@ -11,8 +11,10 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.raliu.scandoc",
       "infoPlist": {
-        "NSCameraUsageDescription": "ScanDoc uses the camera to scan paper documents. Scans never leave your phone."
-      }
+        "NSCameraUsageDescription": "iSkano uses the camera to scan paper documents. Scans never leave your phone.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.raliu.scandoc",
@@ -51,7 +53,9 @@
       "expo-font",
       [
         "expo-local-authentication",
-        { "faceIDPermission": "iSkano uses Face ID to unlock your documents." }
+        {
+          "faceIDPermission": "iSkano uses Face ID to unlock your documents."
+        }
       ],
       "expo-secure-store"
     ],
