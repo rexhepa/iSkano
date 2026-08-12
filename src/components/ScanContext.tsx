@@ -7,9 +7,10 @@ import { Beam } from '@/components/Beam';
 import { themes } from '@/constants/theme';
 import { useT } from '@/services/i18n';
 import { scanAndSave } from '@/services/scanner';
+import { shareAsWord } from '@/services/word';
 
 interface ScanApi {
-  startScan: (category?: string) => void;
+  startScan: (category?: string, toWord?: boolean) => void;
   pickMode: () => void;
   busy: boolean;
 }
@@ -31,13 +32,16 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   const [processing, setProcessing] = useState<{ done: number; total: number } | null>(null);
 
   const startScan = useCallback(
-    async (category?: string) => {
+    async (category?: string, toWord?: boolean) => {
       if (busy) return;
       setBusy(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       try {
         const id = await scanAndSave((done, total) => setProcessing({ done, total }), category);
-        if (id) router.push(`/document/${id}`);
+        if (id) {
+          router.push(`/document/${id}`);
+          if (toWord) shareAsWord(id).catch(() => {});
+        }
       } finally {
         setBusy(false);
         setProcessing(null);

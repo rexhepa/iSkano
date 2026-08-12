@@ -74,6 +74,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     ask_placeholder: 'Ask about this document…',
     summarize: 'Summarize',
     to_word: 'To Word',
+    scan_to_word: 'Scan to Word',
     extract_amounts: 'Extract all amounts',
   },
   sq: {
@@ -145,6 +146,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     ask_placeholder: 'Pyet për këtë dokument…',
     summarize: 'Përmblidhe',
     to_word: 'Në Word',
+    scan_to_word: 'Skano në Word',
     extract_amounts: 'Nxirr të gjitha shumat',
   },
 };

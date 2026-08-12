@@ -31,7 +31,10 @@ export default function Tools() {
       { icon: 'receipt.fill', fallback: '🧾', label: t('scan_receipt'), color: TOOL_COLORS.amber, onPress: () => startScan('Receipts') },
     ],
     [
+      { icon: 'doc.richtext.fill', fallback: 'W', label: t('scan_to_word'), color: TOOL_COLORS.coral, onPress: () => startScan(undefined, true) },
       { icon: 'signature', fallback: '✍', label: t('my_signature'), color: TOOL_COLORS.indigo, onPress: () => router.push('/sign') },
+    ],
+    [
       { icon: 'sparkles', fallback: '✦', label: t('ask_ai'), color: TOOL_COLORS.green, onPress: () => router.push('/files') },
     ],
   ];
