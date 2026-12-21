@@ -154,13 +154,14 @@ export default function SettingsScreen() {
             Alert.alert(t('language'), undefined, [
               { text: 'English', onPress: () => setLang('en' as Lang) },
               { text: 'Shqip', onPress: () => setLang('sq' as Lang) },
+              { text: '简体中文', onPress: () => setLang('zh' as Lang) },
               { text: t('cancel'), style: 'cancel' },
             ])
           }>
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowTitle, { color: c.ink }]}>{t('language')}</Text>
             <Text style={[styles.rowSub, { color: c.secondary }]}>
-              {lang === 'sq' ? 'Shqip' : 'English'}
+              {lang === 'sq' ? 'Shqip' : lang === 'zh' ? '简体中文' : 'English'}
             </Text>
           </View>
         </Pressable>
