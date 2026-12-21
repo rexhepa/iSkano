@@ -2,7 +2,7 @@ import { ReactNode, createContext, useCallback, useContext, useState } from 'rea
 
 import { getSetting, setSetting } from '@/services/db';
 
-export type Lang = 'en' | 'sq';
+export type Lang = 'en' | 'sq' | 'zh';
 
 const STRINGS: Record<Lang, Record<string, string>> = {
   en: {
@@ -149,6 +149,77 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     scan_to_word: 'Skano në Word',
     extract_amounts: 'Nxirr të gjitha shumat',
   },
+  zh: {
+    tab_home: '主页',
+    tab_files: '文件',
+    tab_tools: '工具',
+    tab_settings: '设置',
+    search_placeholder: '在所有文档中搜索',
+    recents: '最近',
+    results: '结果',
+    stats_line: '{pages} 页 · 节省 {cm} 厘米纸张',
+    nothing_scanned: '还没有扫描过任何东西',
+    empty_hint: '点上面的图标，或下面绿色的按钮。\\n所有内容都只留在本机。',
+    no_matches: '没有匹配「{q}」的内容',
+    search_hint: '搜索范围包括标题和每一页的全文。',
+    tool_document: '文档',
+    tool_id: '身份证',
+    tool_passport: '护照',
+    tool_receipt: '票据',
+    tools_title: '工具',
+    tools_subtitle: '全部免费 · 全部在本机处理',
+    scan_document: '扫描文档',
+    scan_id: '扫描身份证',
+    scan_passport: '扫描护照',
+    scan_receipt: '扫描票据',
+    my_signature: '我的签名',
+    ask_ai: '问 AI',
+    tools_hint: '翻译、提取文字、签名并发送、身份证 PDF 都在每个文档里——从主页或文件打开任意一篇即可。',
+    scan_mode: '扫描模式',
+    mode_id: '身份证（正反面）',
+    cancel: '取消',
+    files_title: '文件',
+    all: '全部',
+    nothing_here: '这里还是空的——先扫描点什么吧。',
+    reading_page: '正在识别第 {d} 页，共 {t} 页……',
+    on_device_ocr: '本机 OCR',
+    translate: '翻译',
+    text: '文字',
+    share_pdf: '分享 PDF',
+    sign_send: '签名并发送',
+    id_card_pdf: '身份证 PDF',
+    delete: '删除',
+    delete_q: '删除这篇文档？',
+    delete_body: '这会把扫描件和它的所有页面从手机上移除。',
+    rename_hint: '点标题可重命名',
+    scanned: '已扫描',
+    page: '页',
+    pages: '页',
+    ai_summary: 'AI 摘要',
+    on_device: '本机处理',
+    tap_copy: '点任意一项即可复制',
+    filter_hint: '筛选只作用于已分享和已备份的 PDF',
+    translate_to: '翻译成',
+    translate_body: '语言包只需下载一次，之后离线可用。',
+    copy_all: '全部复制',
+    copied: '✓ 已复制',
+    share_text: '分享文字',
+    no_text: '这些页面没有识别到文字。',
+    locked_body: '你的文档已锁定。',
+    unlock: '用 Face ID 解锁',
+    language: '语言',
+    settings_security: '安全',
+    settings_privacy: '隐私',
+    settings_scanning: '扫描',
+    settings_general: '通用',
+    lock_title: '用 Face ID 锁定 App',
+    lock_sub: '每次打开 iSkano 都需要 Face ID。',
+    ask_placeholder: '就这篇文档提问……',
+    summarize: '生成摘要',
+    to_word: '转成 Word',
+    scan_to_word: '扫描成 Word',
+    extract_amounts: '提取所有金额',
+  },
 };
 
 interface LangApi {
@@ -167,7 +238,7 @@ export const useT = () => useContext(LangContext);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(
-    (getSetting('lang') as Lang) === 'sq' ? 'sq' : 'en'
+    (['sq', 'zh'].includes(getSetting('lang') as string) ? (getSetting('lang') as Lang) : 'en')
   );
 
   const setLang = useCallback((l: Lang) => {
